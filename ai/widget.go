@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"sync"
+	"time"
 
 	"gioui.org/f32"
 	"gioui.org/font"
@@ -117,10 +118,20 @@ func (cp *ChatPanel) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensio
 		}
 		if _, ok := ev.(giowidget.SubmitEvent); ok {
 			cp.send()
+			gtx.Execute(op.InvalidateCmd{})
 		}
 	}
 	if cp.SendBtn.Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		cp.send()
+	}
+	// The reply arrives on another goroutine. While one is pending, check
+	// back a few times a second so it appears without waiting for input.
+	cp.mu.Lock()
+	sending := cp.sending
+	cp.mu.Unlock()
+	if sending {
+		gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(50 * time.Millisecond)})
 	}
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,

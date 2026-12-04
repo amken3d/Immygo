@@ -41,7 +41,6 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 	"gioui.org/unit"
-	giowidget "gioui.org/widget"
 
 	"github.com/amken3d/immygo/theme"
 )
@@ -306,21 +305,23 @@ func (s *Styled) Rounded(radius unit.Dp) *Styled {
 // --- Tap / Click ---
 
 type tapMod struct {
-	onClick   func()
-	clickable giowidget.Clickable
+	onClick func()
+	site    uintptr // call site of OnTap; keys the persistent gesture state
 }
 
 func (t *tapMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
+	clickable := tapState(gtx, t.site)
 	for {
-		_, ok := t.clickable.Update(gtx)
+		_, ok := clickable.Update(gtx)
 		if !ok {
 			break
 		}
 		if t.onClick != nil {
 			t.onClick()
+			Invalidate()
 		}
 	}
-	return t.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+	return clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return next.layout(gtx, th)
 	})
 }
@@ -330,7 +331,11 @@ func (t *tapMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Di
 //	ui.Card(content).OnTap(func() { fmt.Println("tapped") })
 //	ui.Text("Link").OnTap(openURL)
 func (s *Styled) OnTap(fn func()) *Styled {
-	return s.addMod(&tapMod{onClick: fn})
+	return s.onTap(fn, tapCallSite(2))
+}
+
+func (s *Styled) onTap(fn func(), site uintptr) *Styled {
+	return s.addMod(&tapMod{onClick: fn, site: site})
 }
 
 // --- Convenience: Styled from any View ---

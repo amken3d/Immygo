@@ -95,10 +95,20 @@ func (d *DialogView) OnResult(fn func(widget.DialogResult)) *DialogView {
 }
 
 // Show makes the dialog visible.
-func (d *DialogView) Show() { d.dlg.Show() }
+func (d *DialogView) Show() {
+	if !d.dlg.Visible {
+		d.dlg.Show()
+		Invalidate()
+	}
+}
 
 // Hide closes the dialog.
-func (d *DialogView) Hide() { d.dlg.Hide() }
+func (d *DialogView) Hide() {
+	if d.dlg.Visible {
+		d.dlg.Hide()
+		Invalidate()
+	}
+}
 
 // Visible returns whether the dialog is currently showing.
 func (d *DialogView) Visible() bool { return d.dlg.Visible }

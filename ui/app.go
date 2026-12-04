@@ -24,6 +24,7 @@ type appConfig struct {
 	themeRef      **theme.Theme // allows runtime theme switching
 	onInit        func()
 	maximized     bool
+	continuous    bool // redraw every frame instead of on demand
 }
 
 // Size sets the initial window dimensions.
@@ -75,9 +76,10 @@ func NewThemeRef(initial *theme.Theme) *ThemeRefValue {
 	return &ThemeRefValue{th: initial}
 }
 
-// Set switches the active theme. Takes effect on the next frame.
+// Set switches the active theme and requests a frame to show it.
 func (r *ThemeRefValue) Set(th *theme.Theme) {
 	r.th = th
+	Invalidate()
 }
 
 // Get returns the current theme.
@@ -95,9 +97,9 @@ func OnInit(fn func()) Option {
 	return func(c *appConfig) { c.onInit = fn }
 }
 
-// Run starts an ImmyGo application. The build function is called every
-// frame to produce the view tree. This is the simplest way to create
-// an ImmyGo app — no Gio knowledge required.
+// Run starts an ImmyGo application. The build function is called for
+// every frame drawn to produce the view tree. This is the simplest way to
+// create an ImmyGo app — no Gio knowledge required.
 //
 //	func main() {
 //	    count := ui.NewState(0)
@@ -140,6 +142,24 @@ func OnInit(fn func()) Option {
 //
 // Set IMMYGO_DEBUG=1 to log a warning when a stateful widget is constructed
 // inside the build closure.
+//
+// # Redraw on demand
+//
+// Run draws a frame only when something changes: user input, a widget
+// animation, State.Set or State.Update, ThemeRefValue.Set, or a call to
+// Invalidate. An idle app draws nothing and uses no CPU.
+//
+// Changes made inside event handlers (OnClick, OnChange, ...) are always
+// picked up, including changes to plain variables. Changes made from a
+// goroutine or timer are picked up when they go through State, or when
+// the code calls Invalidate afterwards:
+//
+//	go func() {
+//	    result = fetch()   // plain variable read by the build function
+//	    ui.Invalidate()    // without this the screen updates on the next input
+//	}()
+//
+// Pass ContinuousRedraw to draw on every display refresh instead.
 func Run(title string, build func() View, opts ...Option) {
 	initDebugFromEnv()
 
@@ -171,6 +191,9 @@ func Run(title string, build func() View, opts ...Option) {
 		defaultTh := cfg.theme
 		themePtr := cfg.themeRef // may be nil if no WithThemeRef
 		var ops op.Ops
+		sched := frameScheduler{continuous: cfg.continuous}
+		redraw.window.Store(w)
+		startFrameStats()
 
 		for {
 			ev := w.Event()
@@ -187,6 +210,7 @@ func Run(title string, build func() View, opts ...Option) {
 					th = *themePtr
 				}
 
+				sched.begin()
 				gtx := app.NewContext(&ops, e)
 
 				// Fill background.
@@ -205,9 +229,8 @@ func Run(title string, build func() View, opts ...Option) {
 				debugFlushFrame()
 				debugCheckLifecycle()
 
-				// Request the next frame so the UI stays responsive
-				// to state changes (clicks, input, etc.).
-				gtx.Execute(op.InvalidateCmd{})
+				// Request another frame only if something needs one.
+				sched.end(gtx)
 				e.Frame(gtx.Ops)
 			}
 		}

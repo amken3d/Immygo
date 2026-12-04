@@ -80,6 +80,7 @@ func (lv *ListView) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 		item := lv.Items[index]
 
 		if item.clickable.Clicked(gtx) {
+			gtx.Execute(op.InvalidateCmd{})
 			lv.SelectedIndex = index
 			item.Selected = true
 			// Deselect others
@@ -203,6 +204,7 @@ func (tb *TabBar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions 
 		idx := i
 		children[i] = layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if tb.clickables[idx].Clicked(gtx) {
+				gtx.Execute(op.InvalidateCmd{})
 				tb.SelectedIndex = idx
 				if tb.OnSelect != nil {
 					tb.OnSelect(idx)

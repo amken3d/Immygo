@@ -126,6 +126,7 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 		}
 		if _, isSubmit := ev.(giowidget.SubmitEvent); isSubmit && t.OnSubmit != nil {
 			t.OnSubmit(t.Editor.Text())
+			gtx.Execute(op.InvalidateCmd{})
 		}
 	}
 	// Track focus via key.FocusEvent from the event queue

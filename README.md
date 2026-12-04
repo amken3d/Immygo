@@ -252,6 +252,21 @@ count.Update(func(n int) int { return n + 1 })
 doubled := ui.Computed(count, func(n int) int { return n * 2 })
 ```
 
+### Redraw on Demand
+
+`ui.Run` draws a frame only when something changes — input, a widget animation, `State.Set`/`Update`, a theme switch, or `ui.Invalidate()`. An idle window draws nothing and uses no CPU.
+
+```go
+go func() {
+    rows = loadRows()   // plain variable changed off the UI goroutine
+    ui.Invalidate()     // ask for a frame (State.Set does this for you)
+}()
+
+ui.Run("App", build, ui.ContinuousRedraw()) // opt out: draw every refresh
+```
+
+Run with `IMMYGO_FRAMESTATS=1` to print frames drawn per second.
+
 ### Five Built-in Themes
 
 Five theme families × light/dark variants, all with shared design tokens (typography, spacing, radius, elevation). Switch at runtime via `ThemeRef`:

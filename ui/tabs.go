@@ -39,7 +39,10 @@ func (t *TabBarView) Selected() int {
 
 // SetSelected sets the active tab.
 func (t *TabBarView) SetSelected(index int) *TabBarView {
-	t.tb.SelectedIndex = index
+	if t.tb.SelectedIndex != index {
+		t.tb.SelectedIndex = index
+		Invalidate()
+	}
 	return t
 }
 

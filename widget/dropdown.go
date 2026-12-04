@@ -125,6 +125,7 @@ func (dd *DropDown) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 	// Handle header click — toggle open/close
 	if dd.headerClick.Clicked(gtx) && !dd.Disabled {
+		gtx.Execute(op.InvalidateCmd{})
 		dd.open = !dd.open
 		// When opening, scroll the list to the currently-selected item so it's
 		// visible in the popup (useful for long lists where the selection
@@ -138,6 +139,7 @@ func (dd *DropDown) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 	// Handle item clicks
 	for i := range dd.itemClicks {
 		if dd.itemClicks[i].Clicked(gtx) {
+			gtx.Execute(op.InvalidateCmd{})
 			dd.SelectedIndex = i
 			dd.open = false
 			if dd.OnSelect != nil {

@@ -75,7 +75,7 @@ func (t *TextView) Padding(dp unit.Dp) *Styled { return Style(t).Padding(dp) }
 func (t *TextView) Background(c color.NRGBA) *Styled { return Style(t).Background(c) }
 
 // OnTap makes the text tappable.
-func (t *TextView) OnTap(fn func()) *Styled { return Style(t).OnTap(fn) }
+func (t *TextView) OnTap(fn func()) *Styled { return Style(t).onTap(fn, tapCallSite(2)) }
 
 // Width sets a fixed width.
 func (t *TextView) Width(dp unit.Dp) *Styled { return Style(t).Width(dp) }

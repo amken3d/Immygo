@@ -41,7 +41,11 @@ func (s *SliderView) Value() float32 {
 
 // SetValue sets the slider value (between min and max).
 func (s *SliderView) SetValue(v float32) {
+	old := s.slider.Value
 	s.slider.SetValue(v)
+	if s.slider.Value != old {
+		Invalidate()
+	}
 }
 
 // --- Modifier bridge ---

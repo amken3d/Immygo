@@ -107,6 +107,7 @@ func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 
 	// Click to toggle
 	if dp.headerClick.Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		dp.open = !dp.open
 		if dp.open {
 			dp.openAnim = style.NewFloatAnimator(200*time.Millisecond, 0.0)
@@ -174,6 +175,7 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 
 	// Prev button
 	if dp.prevBtn.Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		dp.viewMonth = dp.viewMonth.AddDate(0, -1, 0)
 	}
 	prevOff := op.Offset(image.Pt(gtx.Dp(8), (headerH-gtx.Dp(24))/2)).Push(gtx.Ops)
@@ -188,6 +190,7 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 
 	// Next button
 	if dp.nextBtn.Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		dp.viewMonth = dp.viewMonth.AddDate(0, 1, 0)
 	}
 	nextOff := op.Offset(image.Pt(calW-gtx.Dp(32), (headerH-gtx.Dp(24))/2)).Push(gtx.Ops)
@@ -277,6 +280,7 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 
 			// Click
 			if dp.dayClicks[dayIdx].Clicked(gtx) {
+				gtx.Execute(op.InvalidateCmd{})
 				dp.Value = thisDate
 				dp.open = false
 				dp.openAnim.SetTarget(0.0)

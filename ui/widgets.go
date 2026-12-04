@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image/color"
+	"slices"
 
 	"gioui.org/layout"
 	"gioui.org/unit"
@@ -45,7 +46,7 @@ func (c *CardView) CardPadding(dp unit.Dp) *CardView { c.card.WithPadding(dp); r
 
 func (c *CardView) Padding(dp unit.Dp) *Styled        { return Style(c).Padding(dp) }
 func (c *CardView) Background(cc color.NRGBA) *Styled { return Style(c).Background(cc) }
-func (c *CardView) OnTap(fn func()) *Styled           { return Style(c).OnTap(fn) }
+func (c *CardView) OnTap(fn func()) *Styled           { return Style(c).onTap(fn, tapCallSite(2)) }
 func (c *CardView) Width(dp unit.Dp) *Styled          { return Style(c).Width(dp) }
 func (c *CardView) MaxWidth(dp unit.Dp) *Styled       { return Style(c).MaxWidth(dp) }
 
@@ -85,7 +86,12 @@ func (c *CheckboxView) OnChange(fn func(bool)) *CheckboxView {
 func (c *CheckboxView) Value() bool { return c.cb.Value }
 
 // SetValue sets the checked state.
-func (c *CheckboxView) SetValue(v bool) { c.cb.Value = v }
+func (c *CheckboxView) SetValue(v bool) {
+	if c.cb.Value != v {
+		c.cb.Value = v
+		Invalidate()
+	}
+}
 
 // --- Modifier bridge ---
 
@@ -142,13 +148,20 @@ func (d *DropdownView) SelectedText() string {
 
 // SetSelected sets the selected index programmatically.
 func (d *DropdownView) SetSelected(index int) *DropdownView {
-	d.dd.SelectedIndex = index
+	if d.dd.SelectedIndex != index {
+		d.dd.SelectedIndex = index
+		Invalidate()
+	}
 	return d
 }
 
 // SetItems replaces the dropdown items at runtime (e.g. for filtered lists).
 func (d *DropdownView) SetItems(items []string) *DropdownView {
+	changed := !slices.Equal(d.dd.Items, items)
 	d.dd.SetItems(items)
+	if changed {
+		Invalidate()
+	}
 	return d
 }
 
@@ -191,7 +204,12 @@ func Progress(value float32) *ProgressView {
 }
 
 // SetValue updates the progress (0.0 to 1.0). Animates smoothly.
-func (p *ProgressView) SetValue(v float32) { p.bar.Value = v }
+func (p *ProgressView) SetValue(v float32) {
+	if p.bar.Value != v {
+		p.bar.Value = v
+		Invalidate()
+	}
+}
 
 // BarHeight sets the bar height.
 func (p *ProgressView) BarHeight(dp unit.Dp) *ProgressView {

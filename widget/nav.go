@@ -83,6 +83,7 @@ func (n *SideNav) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions 
 			for i := range n.Items {
 				idx := i
 				if n.clickables[idx].Clicked(gtx) {
+					gtx.Execute(op.InvalidateCmd{})
 					n.SelectedIndex = idx
 					if n.OnSelect != nil {
 						n.OnSelect(idx)

@@ -113,7 +113,8 @@ You should see a centered window with a title, subtitle, button, and counter —
 ### What's Happening?
 
 - `ui.Run()` creates a window and starts the event loop
-- The build function is called every frame to produce the view tree
+- The build function is called for every frame drawn, to produce the view tree
+- A frame is drawn only when something changes (see [Redraw on demand](#redraw-on-demand))
 - `ui.NewState(0)` creates reactive state that triggers re-renders
 - `ui.VStack()` lays out children vertically with spacing
 - `ui.Centered()` centers the stack in the window
@@ -197,7 +198,31 @@ fmt.Println(name.Get())          // read
 name.Update(func(s string) string { return s + "!" }) // atomic update
 ```
 
-State changes are visible on the next frame because `ui.Run()` continuously re-calls your build function.
+State changes are visible on the next frame: `Set` and `Update` ask `ui.Run()` for a redraw.
+
+#### Redraw on demand
+
+`ui.Run()` draws a frame only when something changes — user input, a widget animation, `State.Set` / `State.Update`, `ThemeRefValue.Set`, or an explicit `ui.Invalidate()`. An idle window draws nothing and uses no CPU.
+
+What this means for your code:
+
+- **Event handlers just work.** Anything changed inside `OnClick`, `OnChange`, `OnTap`, `OnSelect`, … is picked up, including plain variables.
+- **Background work must say when it is done.** A goroutine or timer that changes what the build function reads should use `State`, or call `ui.Invalidate()` afterwards. It is safe from any goroutine.
+
+```go
+go func() {
+    rows = loadRows()   // plain variable read by the build function
+    ui.Invalidate()     // without this the screen updates on the next input
+}()
+```
+
+- **Per-frame animation needs to keep asking.** If your build function advances an animation itself (a clock, a simulation step), call `ui.Invalidate()` from it for as long as the animation runs, or opt out:
+
+```go
+ui.Run("App", build, ui.ContinuousRedraw()) // draw on every display refresh
+```
+
+To see how many frames your app draws, run it with `IMMYGO_FRAMESTATS=1`; it prints `frames/s` to stderr once a second. An idle app should print `0`.
 
 ### 3. Widget State Persistence
 

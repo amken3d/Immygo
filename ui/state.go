@@ -2,8 +2,8 @@ package ui
 
 import "sync"
 
-// State holds a reactive value. When the value changes, the UI
-// automatically re-renders on the next frame.
+// State holds a reactive value. Set and Update request a new frame, so
+// the UI re-renders whenever the value changes.
 //
 //	count := ui.NewState(0)
 //	// In your view builder:
@@ -29,12 +29,13 @@ func (s *State[T]) Get() T {
 	return s.val
 }
 
-// Set updates the value.
+// Set updates the value and requests a frame to show it.
 func (s *State[T]) Set(v T) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.val = v
 	s.version++
+	s.mu.Unlock()
+	Invalidate()
 }
 
 // Update applies a function to the current value.
@@ -42,9 +43,13 @@ func (s *State[T]) Set(v T) {
 //	count.Update(func(n int) int { return n + 1 })
 func (s *State[T]) Update(fn func(T) T) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.val = fn(s.val)
-	s.version++
+	func() {
+		// Unlock even if fn panics.
+		defer s.mu.Unlock()
+		s.val = fn(s.val)
+		s.version++
+	}()
+	Invalidate()
 }
 
 // Version returns the current version counter. This is incremented

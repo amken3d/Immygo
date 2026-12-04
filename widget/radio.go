@@ -86,6 +86,7 @@ func (r *RadioGroup) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensio
 
 func (r *RadioGroup) layoutOption(gtx layout.Context, th *theme.Theme, index int) layout.Dimensions {
 	if r.clickables[index].Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		r.SelectedIndex = index
 		if r.OnChange != nil {
 			r.OnChange(index)

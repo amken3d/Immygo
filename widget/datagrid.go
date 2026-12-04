@@ -169,6 +169,7 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 			// Header click for sorting
 			if col.Sortable {
 				if dg.headerClicks[i].Clicked(gtx) {
+					gtx.Execute(op.InvalidateCmd{})
 					newDir := SortAsc
 					if dg.SortColumn == i && dg.SortDir == SortAsc {
 						newDir = SortDesc
@@ -244,6 +245,7 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 			// Click
 			if dg.rowClicks[rowIdx].Clicked(gtx) {
+				gtx.Execute(op.InvalidateCmd{})
 				dg.SelectedRow = rowIdx
 				if dg.OnRowSelect != nil {
 					dg.OnRowSelect(rowIdx)

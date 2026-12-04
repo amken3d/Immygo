@@ -88,6 +88,9 @@ ui.NewState[T](initial T) *State[T]
 ui.Computed[S, T](source *State[S], compute func(S) T) *ComputedValue[S, T]
   .Get() T   — lazy recomputation on source change
 
+ui.Invalidate()   — request a redraw; needed only after a goroutine or timer
+                    changes a plain variable (State.Set/Update already do it)
+
 ## Modifiers (on any view via .Padding(), etc., returns *Styled)
 
 .Padding(dp) .PaddingXY(h, v) .PaddingAll(top, right, bottom, left)
@@ -164,6 +167,7 @@ RULES:
 2. Stateful widgets (Input, Toggle, Checkbox) MUST be created outside the build function as package-level or struct-level variables.
 3. Buttons are cached by label — safe to create inside build function.
 4. State uses ui.NewState[T](initial) — thread-safe, use .Get()/.Set()/.Update().
+   The window redraws only when something changes: data changed from a goroutine or timer must go through State (or be followed by ui.Invalidate()).
 5. Return compilable Go code. Always include package main and all imports.
 6. Use ui.Run() or ui.RunWith() as the entry point.
 7. Apply Fluent Design aesthetics: proper spacing, padding, cards for grouping.

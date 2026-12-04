@@ -141,7 +141,21 @@ func (s *Snackbar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 		return layout.Dimensions{}
 	}
 
-	gtx.Execute(op.InvalidateCmd{})
+	// Wake up when the next snackbar is due to auto-dismiss. Slide
+	// animations request their own frames below; while a snackbar is just
+	// sitting there, nothing is redrawn.
+	var nextExpiry time.Time
+	for _, e := range s.entries {
+		if e.dismissed {
+			continue
+		}
+		if at := e.showTime.Add(e.Duration); nextExpiry.IsZero() || at.Before(nextExpiry) {
+			nextExpiry = at
+		}
+	}
+	if !nextExpiry.IsZero() {
+		gtx.Execute(op.InvalidateCmd{At: nextExpiry})
+	}
 
 	screenSize := gtx.Constraints.Max
 	snackHeight := gtx.Dp(unit.Dp(48))
@@ -215,6 +229,7 @@ func (s *Snackbar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 
 			actionSize := image.Pt(actionWidth, snackHeight)
 			if e.actionBtn.Clicked(gtx) && e.OnAction != nil {
+				gtx.Execute(op.InvalidateCmd{})
 				e.OnAction()
 				e.dismissed = true
 				e.slideAnim = style.NewFloatAnimator(200*time.Millisecond, 1.0)

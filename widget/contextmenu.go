@@ -212,6 +212,7 @@ func (cm *ContextMenu) LayoutOverlay(gtx layout.Context, th *theme.Theme) layout
 
 		// Click detection
 		if cm.itemClicks[i].Clicked(gtx) && !item.Disabled {
+			gtx.Execute(op.InvalidateCmd{})
 			if item.OnClick != nil {
 				item.OnClick()
 			}

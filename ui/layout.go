@@ -47,7 +47,7 @@ func (v *vstackView) End() *vstackView { v.alignment = layout.End; return v }
 func (v *vstackView) Padding(dp unit.Dp) *Styled              { return Style(v).Padding(dp) }
 func (v *vstackView) PaddingXY(h, v2 unit.Dp) *Styled         { return Style(v).PaddingXY(h, v2) }
 func (v *vstackView) Background(c color.NRGBA) *Styled        { return Style(v).Background(c) }
-func (v *vstackView) OnTap(fn func()) *Styled                 { return Style(v).OnTap(fn) }
+func (v *vstackView) OnTap(fn func()) *Styled                 { return Style(v).onTap(fn, tapCallSite(2)) }
 func (v *vstackView) Width(dp unit.Dp) *Styled                { return Style(v).Width(dp) }
 func (v *vstackView) Height(dp unit.Dp) *Styled               { return Style(v).Height(dp) }
 func (v *vstackView) Rounded(r unit.Dp) *Styled               { return Style(v).Rounded(r) }
@@ -93,7 +93,7 @@ func (h *hstackView) End() *hstackView { h.alignment = layout.End; return h }
 func (h *hstackView) Padding(dp unit.Dp) *Styled              { return Style(h).Padding(dp) }
 func (h *hstackView) PaddingXY(hh, v unit.Dp) *Styled         { return Style(h).PaddingXY(hh, v) }
 func (h *hstackView) Background(c color.NRGBA) *Styled        { return Style(h).Background(c) }
-func (h *hstackView) OnTap(fn func()) *Styled                 { return Style(h).OnTap(fn) }
+func (h *hstackView) OnTap(fn func()) *Styled                 { return Style(h).onTap(fn, tapCallSite(2)) }
 func (h *hstackView) Width(dp unit.Dp) *Styled                { return Style(h).Width(dp) }
 func (h *hstackView) Height(dp unit.Dp) *Styled               { return Style(h).Height(dp) }
 func (h *hstackView) Rounded(r unit.Dp) *Styled               { return Style(h).Rounded(r) }

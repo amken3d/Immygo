@@ -72,6 +72,7 @@ func (t *Toggle) WithOnChange(fn func(bool)) *Toggle {
 // Layout renders the toggle with smooth animation.
 func (t *Toggle) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	if t.clickable.Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		t.Value = !t.Value
 		if t.OnChange != nil {
 			t.OnChange(t.Value)
@@ -209,6 +210,7 @@ func (c *Checkbox) WithOnChange(fn func(bool)) *Checkbox {
 // Layout renders the checkbox with animated transitions.
 func (c *Checkbox) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	if c.clickable.Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		c.Value = !c.Value
 		if c.OnChange != nil {
 			c.OnChange(c.Value)
