@@ -294,11 +294,12 @@ func main() {
 				).Spacing(0),
 			).
 			// Overlays — siblings of the main column, layered above content.
-			// Drawer self-positions via WithSide() and renders its own scrim,
-			// so it stays at ZCenter (same as the original).
-			Child(ui.ZCenter, drawer).
+			// Drawer and Snackbar position themselves against the full window
+			// and report zero size, so they are anchored at the top-left
+			// origin; any other alignment would shift them off-screen.
+			Child(ui.ZTopLeft, drawer).
 			Child(ui.ZCenter, dlg).
-			Child(ui.ZBottomCenter, snack)
+			Child(ui.ZTopLeft, snack)
 	}, ui.Size(960, 720), ui.WithThemeRef(themeRef))
 }
 
