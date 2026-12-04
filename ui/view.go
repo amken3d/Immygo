@@ -72,6 +72,36 @@ func (f ViewFunc) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions 
 type Styled struct {
 	inner View
 	mods  []modifier
+
+	// Inline storage, so a typical chain (a few modifiers) costs one
+	// allocation — the Styled itself — instead of one per slice growth,
+	// per modifier value and per layout closure.
+	modBuf [styledInline]modifier   // backing array for mods
+	tails  [styledInline]styledTail // "inner plus the first n modifiers" views
+	size   sizeMod                  // backing store for the first size modifier
+	pad    paddingMod               // ... first padding modifier
+	bg     bgMod                    // ... first background modifier
+	used   uint8                    // which of size/pad/bg are taken
+}
+
+// styledInline is how many modifiers a Styled holds without allocating.
+const styledInline = 4
+
+const (
+	usedSize uint8 = 1 << iota
+	usedPad
+	usedBg
+)
+
+// styledTail is the view "s.inner wrapped in s.mods[:n]". It lives inside
+// the Styled so handing it to a modifier as its child allocates nothing.
+type styledTail struct {
+	s *Styled
+	n int
+}
+
+func (t *styledTail) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
+	return t.s.layoutMods(gtx, th, t.n)
 }
 
 // Style wraps any View so you can apply modifiers to it:
@@ -81,7 +111,9 @@ func Style(v View) *Styled {
 	if s, ok := v.(*Styled); ok {
 		return s // avoid double wrapping
 	}
-	return &Styled{inner: v}
+	s := &Styled{inner: v}
+	s.mods = s.modBuf[:0]
+	return s
 }
 
 type modifier interface {
@@ -89,24 +121,63 @@ type modifier interface {
 }
 
 func (s *Styled) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-	if len(s.mods) == 0 {
+	return s.layoutMods(gtx, th, len(s.mods))
+}
+
+// layoutMods lays out the inner view wrapped in the first n modifiers.
+// Modifiers apply outside-in: the last one added is the outermost.
+func (s *Styled) layoutMods(gtx layout.Context, th *theme.Theme, n int) layout.Dimensions {
+	if n == 0 {
 		return s.inner.layout(gtx, th)
 	}
-	// Apply modifiers outside-in (last added = outermost).
-	var current View = s.inner
-	for i := 0; i < len(s.mods); i++ {
-		mod := s.mods[i]
-		child := current
-		current = ViewFunc(func(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-			return mod.apply(gtx, th, child)
-		})
+	var next View
+	switch {
+	case n == 1:
+		next = s.inner
+	case n-2 < len(s.tails):
+		t := &s.tails[n-2]
+		t.s, t.n = s, n-1
+		next = t
+	default:
+		// Long chains fall back to a heap-allocated tail.
+		next = &styledTail{s: s, n: n - 1}
 	}
-	return current.layout(gtx, th)
+	return s.mods[n-1].apply(gtx, th, next)
 }
 
 func (s *Styled) addMod(m modifier) *Styled {
 	s.mods = append(s.mods, m)
 	return s
+}
+
+// addSize adds a size modifier. Width and Height are usually set one after
+// the other; when the new constraint is on the other axis from the previous
+// size modifier the two are merged, which is equivalent (the axes are
+// independent) and saves a layer.
+func (s *Styled) addSize(sz sizeMod) *Styled {
+	if n := len(s.mods); n > 0 {
+		if prev, ok := s.mods[n-1].(*sizeMod); ok && prev.axes()&sz.axes() == 0 {
+			prev.merge(sz)
+			return s
+		}
+	}
+	if s.used&usedSize == 0 {
+		s.used |= usedSize
+		s.size = sz
+		return s.addMod(&s.size)
+	}
+	heap := sz // copy, so only this rare path makes the argument escape
+	return s.addMod(&heap)
+}
+
+func (s *Styled) addPadding(p paddingMod) *Styled {
+	if s.used&usedPad == 0 {
+		s.used |= usedPad
+		s.pad = p
+		return s.addMod(&s.pad)
+	}
+	heap := p
+	return s.addMod(&heap)
 }
 
 // --- Padding ---
@@ -115,7 +186,7 @@ type paddingMod struct {
 	top, right, bottom, left unit.Dp
 }
 
-func (p paddingMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
+func (p *paddingMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
 	return layout.Inset{
 		Top: p.top, Right: p.right, Bottom: p.bottom, Left: p.left,
 	}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -125,17 +196,17 @@ func (p paddingMod) apply(gtx layout.Context, th *theme.Theme, next View) layout
 
 // Padding adds equal padding on all sides.
 func (s *Styled) Padding(dp unit.Dp) *Styled {
-	return s.addMod(paddingMod{dp, dp, dp, dp})
+	return s.addPadding(paddingMod{dp, dp, dp, dp})
 }
 
 // PaddingXY adds horizontal and vertical padding.
 func (s *Styled) PaddingXY(h, v unit.Dp) *Styled {
-	return s.addMod(paddingMod{v, h, v, h})
+	return s.addPadding(paddingMod{v, h, v, h})
 }
 
 // PaddingAll adds individual padding per side.
 func (s *Styled) PaddingAll(top, right, bottom, left unit.Dp) *Styled {
-	return s.addMod(paddingMod{top, right, bottom, left})
+	return s.addPadding(paddingMod{top, right, bottom, left})
 }
 
 // --- Background ---
@@ -144,7 +215,7 @@ type bgMod struct {
 	color color.NRGBA
 }
 
-func (b bgMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
+func (b *bgMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
 	macro := op.Record(gtx.Ops)
 	dims := next.layout(gtx, th)
 	call := macro.Stop()
@@ -159,7 +230,12 @@ func (b bgMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dime
 
 // Background sets a background color.
 func (s *Styled) Background(c color.NRGBA) *Styled {
-	return s.addMod(bgMod{c})
+	if s.used&usedBg == 0 {
+		s.used |= usedBg
+		s.bg = bgMod{c}
+		return s.addMod(&s.bg)
+	}
+	return s.addMod(&bgMod{c})
 }
 
 // --- Size Constraints ---
@@ -173,7 +249,46 @@ type sizeMod struct {
 	hasMaxW, hasMaxH    bool
 }
 
-func (sz sizeMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
+const (
+	axisX uint8 = 1 << iota
+	axisY
+)
+
+// axes reports which axes the modifier constrains.
+func (sz *sizeMod) axes() uint8 {
+	var a uint8
+	if sz.hasWidth || sz.hasMinW || sz.hasMaxW {
+		a |= axisX
+	}
+	if sz.hasHeight || sz.hasMinH || sz.hasMaxH {
+		a |= axisY
+	}
+	return a
+}
+
+// merge folds o into sz. Only valid when the two constrain different axes.
+func (sz *sizeMod) merge(o sizeMod) {
+	if o.hasWidth {
+		sz.width, sz.hasWidth = o.width, true
+	}
+	if o.hasHeight {
+		sz.height, sz.hasHeight = o.height, true
+	}
+	if o.hasMinW {
+		sz.minWidth, sz.hasMinW = o.minWidth, true
+	}
+	if o.hasMinH {
+		sz.minHeight, sz.hasMinH = o.minHeight, true
+	}
+	if o.hasMaxW {
+		sz.maxWidth, sz.hasMaxW = o.maxWidth, true
+	}
+	if o.hasMaxH {
+		sz.maxHeight, sz.hasMaxH = o.maxHeight, true
+	}
+}
+
+func (sz *sizeMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
 	if sz.hasWidth {
 		w := gtx.Dp(sz.width)
 		gtx.Constraints.Min.X = w
@@ -213,37 +328,37 @@ func (sz sizeMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.D
 
 // Width sets a fixed width.
 func (s *Styled) Width(dp unit.Dp) *Styled {
-	return s.addMod(sizeMod{width: dp, hasWidth: true})
+	return s.addSize(sizeMod{width: dp, hasWidth: true})
 }
 
 // Height sets a fixed height.
 func (s *Styled) Height(dp unit.Dp) *Styled {
-	return s.addMod(sizeMod{height: dp, hasHeight: true})
+	return s.addSize(sizeMod{height: dp, hasHeight: true})
 }
 
 // Size sets fixed width and height.
 func (s *Styled) Size(w, h unit.Dp) *Styled {
-	return s.addMod(sizeMod{width: w, height: h, hasWidth: true, hasHeight: true})
+	return s.addSize(sizeMod{width: w, height: h, hasWidth: true, hasHeight: true})
 }
 
 // MinWidth sets a minimum width.
 func (s *Styled) MinWidth(dp unit.Dp) *Styled {
-	return s.addMod(sizeMod{minWidth: dp, hasMinW: true})
+	return s.addSize(sizeMod{minWidth: dp, hasMinW: true})
 }
 
 // MinHeight sets a minimum height.
 func (s *Styled) MinHeight(dp unit.Dp) *Styled {
-	return s.addMod(sizeMod{minHeight: dp, hasMinH: true})
+	return s.addSize(sizeMod{minHeight: dp, hasMinH: true})
 }
 
 // MaxWidth sets a maximum width.
 func (s *Styled) MaxWidth(dp unit.Dp) *Styled {
-	return s.addMod(sizeMod{maxWidth: dp, hasMaxW: true})
+	return s.addSize(sizeMod{maxWidth: dp, hasMaxW: true})
 }
 
 // MaxHeight sets a maximum height.
 func (s *Styled) MaxHeight(dp unit.Dp) *Styled {
-	return s.addMod(sizeMod{maxHeight: dp, hasMaxH: true})
+	return s.addSize(sizeMod{maxHeight: dp, hasMaxH: true})
 }
 
 // --- Border ---

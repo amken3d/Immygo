@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"image/color"
+	"sync"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -240,15 +241,15 @@ func (d *dividerView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing unit.Dp, alignment layout.Alignment, axis layout.Axis) layout.Dimensions {
 	space := gtx.Dp(spacing)
 
-	type measured struct {
-		dims   layout.Dimensions
-		call   op.CallOp
-		flex   bool    // plain Spacer() — equal share
-		weight float32 // Flex(weight, child) — weighted share
-		child  View    // deferred layout for weighted flex children
+	// Per-child scratch space comes from a pool: a stack is laid out every
+	// frame and the slice is sizeable (one entry per child).
+	bufp := stackItemPool.Get().(*[]stackItem)
+	items := *bufp
+	if cap(items) < len(children) {
+		items = make([]stackItem, len(children))
+	} else {
+		items = items[:len(children)]
 	}
-
-	items := make([]measured, len(children))
 	totalFixed := 0
 	flexCount := 0
 	totalWeight := float32(0)
@@ -379,5 +380,20 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 		totalSize.X = cursor
 	}
 
+	clear(items) // drop references to child views and ops before pooling
+	*bufp = items[:0]
+	stackItemPool.Put(bufp)
+
 	return layout.Dimensions{Size: totalSize}
 }
+
+// stackItem is stackLayout's per-child record.
+type stackItem struct {
+	dims   layout.Dimensions
+	call   op.CallOp
+	flex   bool    // plain Spacer() — equal share
+	weight float32 // Flex(weight, child) — weighted share
+	child  View    // deferred layout for weighted flex children
+}
+
+var stackItemPool = sync.Pool{New: func() any { return new([]stackItem) }}
