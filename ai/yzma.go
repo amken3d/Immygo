@@ -120,9 +120,16 @@ func (y *YzmaProvider) formatPrompt(systemPrompt string, messages []Message) str
 	length := llama.ChatApplyTemplate(template, chatMsgs, true, buf)
 	if length <= 0 {
 		// Fallback: concatenate messages manually
+		// (from the Go strings: ChatMessage holds C string pointers).
 		var result string
-		for _, m := range chatMsgs {
-			result += fmt.Sprintf("<%s>\n%s\n</%s>\n", "msg", m.Content, "msg")
+		if systemPrompt != "" {
+			result += fmt.Sprintf("<msg>\n%s\n</msg>\n", systemPrompt)
+		}
+		for _, m := range messages {
+			if m.Role == RoleSystem {
+				continue
+			}
+			result += fmt.Sprintf("<msg>\n%s\n</msg>\n", m.Content)
 		}
 		return result
 	}
