@@ -690,6 +690,18 @@ var grid = widget.NewDataGrid(
 grid.Layout(gtx, th)
 ```
 
+### Scrolling and large tables
+
+```go
+grid.ScrollToRow(500)              // make row 500 the first visible row
+first := grid.FirstVisibleRow()    // first row in the viewport
+first, count := grid.VisibleRows() // ... and how many rows are laid out
+```
+
+`ScrollToRow` clamps out-of-range values and can be called before the grid is first drawn. The declarative `ui.DataGrid` version also requests a redraw; with `widget.DataGrid` outside an event handler, follow it with `ui.Invalidate()`.
+
+Only the rows in the viewport are laid out and only they carry click/hover state, so the cost of a grid depends on its height, not its row count. This needs a bounded height: inside a scroll container the grid sees unlimited space and lays out every row, so give it one with `.Height(...)` or place it in a `ui.Flex(1, grid)` slot.
+
 ---
 
 ## TreeView

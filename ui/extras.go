@@ -238,6 +238,32 @@ func (dg *DataGridView) SelectedRow() int {
 	return dg.grid.SelectedRow
 }
 
+// ScrollToRow scrolls so that row i is the first visible row and requests
+// a redraw. Out-of-range values are clamped. Safe to call every frame: it
+// only requests a redraw when the position actually changes.
+//
+//	grid.ScrollToRow(0)             // back to top
+//	grid.ScrollToRow(len(rows) - 1) // jump to the end
+func (dg *DataGridView) ScrollToRow(i int) {
+	before := dg.grid.ScrollPosition()
+	dg.grid.ScrollToRow(i)
+	if dg.grid.ScrollPosition() != before {
+		Invalidate()
+	}
+}
+
+// FirstVisibleRow returns the index of the first row in the viewport, as
+// of the last frame drawn.
+func (dg *DataGridView) FirstVisibleRow() int {
+	return dg.grid.FirstVisibleRow()
+}
+
+// VisibleRows returns the first row in the viewport and how many rows are
+// laid out in it, as of the last frame drawn.
+func (dg *DataGridView) VisibleRows() (first, count int) {
+	return dg.grid.VisibleRows()
+}
+
 // Empty sets a view to render below the header when there are no rows.
 //
 //	grid.Empty(ui.Text("No results").Center())

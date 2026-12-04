@@ -51,8 +51,17 @@ type DataGrid struct {
 	Empty layout.Widget
 
 	headerClicks []giowidget.Clickable
-	rowClicks    []giowidget.Clickable
-	list         giowidget.List
+	// rowClicks holds click/hover state only for rows that are currently
+	// laid out, so its size follows the viewport, not len(Rows).
+	rowClicks map[int]*rowClick
+	rowFrame  uint32 // layout generation, for pruning rowClicks
+	list      giowidget.List
+}
+
+// rowClick is the gesture state of one laid-out row.
+type rowClick struct {
+	giowidget.Clickable
+	frame uint32 // last layout generation that used this row
 }
 
 // WithEmpty sets a custom widget to render when the grid has no rows.
@@ -112,6 +121,58 @@ func (dg *DataGrid) WithRowHeight(h unit.Dp) *DataGrid {
 	return dg
 }
 
+// ScrollToRow scrolls so that row i is the first visible row. Out-of-range
+// values are clamped. It may be called before the grid is first laid out.
+//
+// When calling it from outside an event handler in a ui.Run app, use
+// ui.DataGridView.ScrollToRow (which also requests a redraw) or follow it
+// with ui.Invalidate.
+func (dg *DataGrid) ScrollToRow(i int) {
+	if i >= len(dg.Rows) {
+		i = len(dg.Rows) - 1
+	}
+	if i < 0 {
+		i = 0
+	}
+	dg.list.Position.First = i
+	dg.list.Position.Offset = 0
+	dg.list.Position.BeforeEnd = true
+}
+
+// ScrollPosition returns the first visible row and the pixel offset into
+// it. Two equal positions show the same rows.
+func (dg *DataGrid) ScrollPosition() (pos [2]int) {
+	return [2]int{dg.list.Position.First, dg.list.Position.Offset}
+}
+
+// FirstVisibleRow returns the index of the first row in the viewport, as
+// of the last layout (or the last ScrollToRow).
+func (dg *DataGrid) FirstVisibleRow() int {
+	return dg.list.Position.First
+}
+
+// VisibleRows returns the index of the first row in the viewport and the
+// number of rows laid out in it, as of the last layout. count is 0 before
+// the first layout.
+func (dg *DataGrid) VisibleRows() (first, count int) {
+	return dg.list.Position.First, dg.list.Position.Count
+}
+
+// rowClickFor returns the gesture state for a laid-out row, creating it on
+// first use and marking it as used in this layout.
+func (dg *DataGrid) rowClickFor(row int) *rowClick {
+	rc := dg.rowClicks[row]
+	if rc == nil {
+		if dg.rowClicks == nil {
+			dg.rowClicks = make(map[int]*rowClick)
+		}
+		rc = new(rowClick)
+		dg.rowClicks[row] = rc
+	}
+	rc.frame = dg.rowFrame
+	return rc
+}
+
 // SortBy sorts rows by column index using built-in string sort.
 func (dg *DataGrid) SortBy(col int, dir SortDirection) {
 	if col < 0 || col >= len(dg.Columns) {
@@ -135,10 +196,16 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 	totalWidth := gtx.Constraints.Max.X
 	colWidths := dg.resolveColumnWidths(gtx, totalWidth)
 
-	// Ensure row clickables
-	for len(dg.rowClicks) < len(dg.Rows) {
-		dg.rowClicks = append(dg.rowClicks, giowidget.Clickable{})
-	}
+	// Start a new layout generation; rows laid out below mark their click
+	// state with it, and state for rows that scrolled away is dropped.
+	dg.rowFrame++
+	defer func() {
+		for row, rc := range dg.rowClicks {
+			if rc.frame != dg.rowFrame {
+				delete(dg.rowClicks, row)
+			}
+		}
+	}()
 
 	headerH := gtx.Dp(dg.HeaderHeight)
 	rowH := gtx.Dp(dg.RowHeight)
@@ -225,6 +292,17 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 			row := dg.Rows[rowIdx]
 			size := image.Pt(totalWidth, rowH)
+			click := dg.rowClickFor(rowIdx)
+
+			// Click. Handled before drawing so the selection and hover
+			// state used below are this frame's.
+			if click.Clicked(gtx) {
+				gtx.Execute(op.InvalidateCmd{})
+				dg.SelectedRow = rowIdx
+				if dg.OnRowSelect != nil {
+					dg.OnRowSelect(rowIdx)
+				}
+			}
 
 			// Row background
 			var bg color.NRGBA
@@ -237,20 +315,11 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 			}
 
 			// Hover
-			if dg.rowClicks[rowIdx].Hovered() && rowIdx != dg.SelectedRow {
+			if click.Hovered() && rowIdx != dg.SelectedRow {
 				bg = theme.WithAlpha(th.Palette.Primary, 15)
 			}
 
 			fillRect(gtx, bg, size, 0)
-
-			// Click
-			if dg.rowClicks[rowIdx].Clicked(gtx) {
-				gtx.Execute(op.InvalidateCmd{})
-				dg.SelectedRow = rowIdx
-				if dg.OnRowSelect != nil {
-					dg.OnRowSelect(rowIdx)
-				}
-			}
 
 			// Cells
 			x := 0
@@ -279,7 +348,7 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 			// Clickable area
 			clickArea := clip.Rect(image.Rectangle{Max: size}).Push(gtx.Ops)
-			dg.rowClicks[rowIdx].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Dimensions{Size: size}
 			})
 			clickArea.Pop()
