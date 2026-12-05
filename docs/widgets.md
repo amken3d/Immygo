@@ -133,6 +133,13 @@ fmt.Println(name.Value())
 name.SetValue("Alice")
 ```
 
+**Width.** A single-line field is 200dp wide by default (the same as a dropdown, so the two line up in a form) and keeps that width while you type; longer text scrolls. A multi-line field takes the width available. To choose a width, constrain it:
+
+```go
+name.Width(320)       // fixed width
+ui.Flex(1, name)      // fill the rest of an HStack
+```
+
 ### Lower-Level
 
 ```go
