@@ -704,6 +704,30 @@ Only the rows in the viewport are laid out and only they carry click/hover state
 
 ---
 
+## Polyline
+
+A line through a series of points, built for data that changes every frame: charts, sparklines, scope traces.
+
+```go
+ui.Polyline(len(samples), func(i int) (x, y float32) {
+    // unit coordinates: x 0..1 left to right, y 0..1 top to bottom
+    return float32(i) / float32(len(samples)-1), 0.5 - 0.45*samples[i]
+}).Color(ui.Hex("0078d4")).StrokeWidth(1.5).Height(150)
+```
+
+The view fills the available width; set the height with `.Height()`. Joins are bevelled and ends are butt-capped.
+
+Prefer it to stroking a path yourself with Gio's `clip.Stroke` inside a `ui.ViewFunc`. `clip.Stroke` runs a general-purpose stroker (curves, round joins, dashes) on the CPU every frame the path changes; for a 600-point line that costs several times more and allocates heavily. `Polyline` emits one quad per segment and allocates nothing.
+
+### Lower-Level
+
+```go
+spec := widget.StrokePolyline(gtx.Ops, pts, 1.5) // pts []f32.Point in pixels
+paint.FillShape(gtx.Ops, col, clip.Outline{Path: spec}.Op())
+```
+
+---
+
 ## TreeView
 
 Expandable hierarchical list with animated expand/collapse.
