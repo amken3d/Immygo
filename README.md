@@ -82,7 +82,7 @@ System packages:
 
 Both hold the display's refresh rate with no dropped frames. ImmyGo starts faster, builds faster and ships a binary half the size. GPUI does less work per frame and uses less memory, and its text is crisper on standard-density displays because it uses subpixel antialiasing.
 
-Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs. Conditions, caveats and how the build time was measured are in [docs/performance.md](docs/performance.md).
+Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs. Reproduce it with [`benchmarks/uibench`](benchmarks/uibench/); conditions, caveats and how the build time was measured are in [docs/performance.md](docs/performance.md).
 
 ## What you get
 

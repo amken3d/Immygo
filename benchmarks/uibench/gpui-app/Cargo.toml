@@ -1,0 +1,14 @@
+[package]
+name = "uibench-gpui"
+version = "0.1.0"
+edition = "2024"
+
+# Pinned to the Zed commit that was main on 2026-12-04.
+[dependencies]
+gpui = { git = "https://github.com/zed-industries/zed", rev = "bbe809954bc3af6cd90af1c115025d1d57c03568" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "bbe809954bc3af6cd90af1c115025d1d57c03568", features = ["wayland", "x11", "font-kit"] }
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+debug = false

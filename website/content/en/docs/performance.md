@@ -53,7 +53,7 @@ Neither framework dropped a frame in any scene.
 - ImmyGo at commit `1975ad7` (Gio v0.10.3, Go 1.26.2). GPUI from `zed-industries/zed@bbe8099` (Rust 1.95.0).
 - Each scene ran 12 seconds; the first 2 were not measured.
 - CPU is process CPU time from `getrusage` (all threads), divided by frames or by wall time. GPU time is not measured.
-- The benchmark source is not yet published in this repository.
+- The benchmark is in [`benchmarks/uibench`](https://github.com/amken3d/immygo/tree/master/benchmarks/uibench) in the repository: both apps, the runner script and the unedited report these figures come from. Run `./run.sh` there to reproduce them on your own hardware.
 
 ### Reading the numbers
 

@@ -29,3 +29,8 @@ website/node_modules/
 website/.hugo_build.lock
 website/package-lock.json
 /graph.json
+
+# uibench outputs
+benchmarks/uibench/bin/
+benchmarks/uibench/results/
+benchmarks/uibench/gpui-app/target/
