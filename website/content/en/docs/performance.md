@@ -50,7 +50,7 @@ Neither framework dropped a frame in any scene.
 ### Setup
 
 - Intel Core i5-12600KF, Linux 6.17, X11 session, 60 Hz display.
-- ImmyGo at commit `1975ad7` (Gio v0.10.3, Go 1.26.2). GPUI from `zed-industries/zed@bbe8099` (Rust 1.95.0).
+- ImmyGo at commit `1975ad7` (Gio v0.10.3, Go 1.26.2). GPUI from `zed-industries/zed@bbe8099` (Rust 1.100.0, as pinned by `gpui-app/rust-toolchain.toml`).
 - Each scene ran 12 seconds; the first 2 were not measured.
 - CPU is process CPU time from `getrusage` (all threads), divided by frames or by wall time. GPU time is not measured.
 - The benchmark is in [`benchmarks/uibench`](https://github.com/amken3d/immygo/tree/master/benchmarks/uibench) in the repository: both apps, the runner script and the unedited report these figures come from. Run `./run.sh` there to reproduce them on your own hardware.
@@ -82,7 +82,8 @@ Measured separately for ImmyGo on a 4-core cloud VM:
 ## Keeping your app fast
 
 - **Check what you draw.** Run with `IMMYGO_FRAMESTATS=1` to print frames drawn per second. An idle app should print `0`.
-- **Tell ImmyGo when background work finishes.** Change shared data through `ui.State`, or call `ui.Invalidate()` after changing a plain variable from a goroutine or timer.
+- **Tell ImmyGo when background work finishes.** Change shared data through `ui.State`, or hand a goroutine's result to the UI with `ui.Post(func() { ... })`, which redraws once it has run.
+- **Keep `State` changes out of the build function.** Each one asks for another frame, so the window redraws continuously. `IMMYGO_DEBUG=1` warns when this happens frame after frame.
 - **Give large grids a height.** `ui.DataGrid` lays out only the rows in view, but inside a scroll container it sees unlimited space and lays out every row. Use `.Height(...)` or `ui.Flex(1, grid)`.
 - **Use `ui.Polyline` for live lines.** Stroking a path yourself with Gio's `clip.Stroke` inside a `ui.ViewFunc` runs a general-purpose stroker on the CPU every frame. On the dashboard scene, switching the charts to `ui.Polyline` and caching the card shapes cut CPU per frame from 8.7 ms to 3.9 ms.
 - **Keep text variety bounded on busy screens.** Gio caches text layout and glyph paths for about 1,000 distinct strings. A screen that shows more than that many different strings every frame re-shapes text continuously.

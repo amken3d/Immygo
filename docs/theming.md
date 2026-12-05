@@ -69,8 +69,8 @@ The palette uses semantic color names — you never hardcode hex values in widge
 | `Background` | Light gray (#F3F3F3) | Near-black (#202020) | App background |
 | `Surface` | White (#FFFFFF) | Dark (#2D2D2D) | Cards, panels |
 | `SurfaceVariant` | Off-white (#F9F9F9) | Darker (#383838) | Alternate surfaces |
-| `OnBackground` | Black | Light gray (#F3F3F3) | Main text color |
-| `OnSurface` | Black | Light gray (#F3F3F3) | Text on surfaces |
+| `OnBackground` | Soft black (#1B1B1F) | Light gray (#F3F3F3) | Main text color |
+| `OnSurface` | Soft black (#1B1B1F) | Light gray (#F3F3F3) | Text on surfaces |
 | `Error` | Red (#C42B1C) | Red (#C42B1C) | Error states |
 | `Success` | Green (#0F7B0F) | Green (#0F7B0F) | Success states |
 | `Warning` | Amber (#9D5D00) | Amber (#9D5D00) | Warning states |

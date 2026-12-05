@@ -202,15 +202,29 @@ State changes are visible on the next frame: `Set` and `Update` ask `ui.Run()` f
 What this means for your code:
 
 - **Event handlers just work.** Anything changed inside `OnClick`, `OnChange`, `OnTap`, `OnSelect`, … is picked up, including plain variables.
-- **Background work must say when it is done.** A goroutine or timer that changes what the build function reads should use `State`, or call `ui.Invalidate()` afterwards. It is safe from any goroutine.
+- **Background work hands its results over.** A goroutine or timer that changes what the build function reads should use `State`, or pass the change to `ui.Post`. `Post` runs a function on the UI goroutine at the start of the next frame and redraws, so the build function never reads half-written data. It is safe from any goroutine.
 
 ```go
 go func() {
-    rows = loadRows()   // plain variable read by the build function
-    ui.Invalidate()     // without this the screen updates on the next input
+    r := loadRows()
+    ui.Post(func() { rows = r }) // plain variable read by the build function
 }()
 ```
 
+- **Views and widgets belong to the UI goroutine.** Their methods (`SetValue`, `ScrollToRow`, `Show`, `Push`, …) are safe in event handlers and the build function. From a goroutine, call them inside `ui.Post`:
+
+```go
+go func() {
+    for line := range lines {
+        ui.Post(func() {
+            logLines = append(logLines, line)
+            grid.ScrollToRow(len(logLines) - 1)
+        })
+    }
+}()
+```
+
+- **Don't change `State` inside the build function.** Each change asks for another frame, so the window never goes idle. Run with `IMMYGO_DEBUG=1` and ImmyGo warns when the build function changes a `State` frame after frame.
 - **Per-frame animation needs to keep asking.** If your build function advances an animation itself (a clock, a simulation step), call `ui.Invalidate()` from it for as long as the animation runs, or opt out:
 
 ```go

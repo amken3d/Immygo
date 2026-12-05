@@ -43,12 +43,20 @@ if [[ "${1:-}" != "--skip-build" ]]; then
     "cpu": "$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)",
     "session": "${XDG_SESSION_TYPE:-unknown}",
     "go": "$(go version | awk '{print $3}')",
-    "rustc": "$(rustc --version | awk '{print $2}')",
+    "rustc": "$(cd gpui-app && rustc --version | awk '{print $2}')",
     "bench_secs": ${BENCH_SECS}, "warmup_secs": ${BENCH_WARMUP}, "runs": ${RUNS}
   }
 }
 JSON
   echo "   (build times are only comparable when both caches were cold or both warm)"
+else
+  # meta.json is only written by a build, so with --skip-build the report
+  # repeats the last build's times, sizes and settings.
+  if [[ -f results/meta.json ]]; then
+    echo "== --skip-build: build time, binary size and system info come from the last build ($(date -r results/meta.json '+%F %T'))"
+  else
+    echo "== --skip-build: no results/meta.json; build time, binary size and system info will be missing"
+  fi
 fi
 
 rm -f results/immygo-*.json results/gpui-*.json

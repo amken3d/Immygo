@@ -705,7 +705,7 @@ first := grid.FirstVisibleRow()    // first row in the viewport
 first, count := grid.VisibleRows() // ... and how many rows are laid out
 ```
 
-`ScrollToRow` clamps out-of-range values and can be called before the grid is first drawn. The declarative `ui.DataGrid` version also requests a redraw; with `widget.DataGrid` outside an event handler, follow it with `ui.Invalidate()`.
+`ScrollToRow` clamps out-of-range values and can be called before the grid is first drawn. The declarative `ui.DataGrid` version also requests a redraw; with `widget.DataGrid` outside an event handler, follow it with `ui.Invalidate()`. Like other widget methods, call it from a goroutine only inside `ui.Post`.
 
 Only the rows in the viewport are laid out and only they carry click/hover state, so the cost of a grid depends on its height, not its row count. This needs a bounded height: inside a scroll container the grid sees unlimited space and lays out every row, so give it one with `.Height(...)` or place it in a `ui.Flex(1, grid)` slot.
 
@@ -722,7 +722,7 @@ ui.Polyline(len(samples), func(i int) (x, y float32) {
 }).Color(ui.Hex("0078d4")).StrokeWidth(1.5).Height(150)
 ```
 
-The view fills the available width; set the height with `.Height()`. Joins are bevelled and ends are butt-capped.
+The view fills the available width and is 120dp tall unless you set a height with `.Height()` or give it a share of a column with `ui.Flex`. Joins are bevelled and ends are butt-capped.
 
 Prefer it to stroking a path yourself with Gio's `clip.Stroke` inside a `ui.ViewFunc`. `clip.Stroke` runs a general-purpose stroker (curves, round joins, dashes) on the CPU every frame the path changes; for a 600-point line that costs several times more and allocates heavily. `Polyline` emits one quad per segment and allocates nothing.
 

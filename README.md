@@ -19,7 +19,7 @@ ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You descr
 - **Fast builds.** Rebuilding an app after a change takes about 2 seconds. A first build from an empty cache takes about 25 seconds. No code generation, no separate UI toolchain: `go build`.
 - **GPU rendering.** Every shape, shadow and glyph is drawn on the GPU through Gio (Vulkan, Metal, Direct3D, OpenGL ES, WebGL). A 100,000-row grid, 1,200 live cells and eight streaming charts each hold 60 fps.
 - **Idle means idle.** A frame is drawn only when state changes. A window with nothing happening uses about 0.2% of one CPU core.
-- **Small and self-contained.** One static binary of about 13 MB, first frame in under 100 ms. Runs on Linux, macOS, Windows and in the browser (WebAssembly).
+- **Small and self-contained.** One native binary of about 13 MB, no runtime to install, first frame in under 100 ms. Runs on Linux, macOS, Windows and in the browser (WebAssembly).
 
 Build times were measured on a 4-core cloud VM; the other figures come from the [benchmark](docs/performance.md) below.
 
@@ -82,13 +82,13 @@ System packages:
 
 Both hold the display's refresh rate with no dropped frames. ImmyGo starts faster, builds faster and ships a binary half the size. GPUI does less work per frame and uses less memory, and its text is crisper on standard-density displays because it uses subpixel antialiasing.
 
-Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs. Reproduce it with [`benchmarks/uibench`](benchmarks/uibench/); conditions, caveats and how the build time was measured are in [docs/performance.md](docs/performance.md).
+Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs; the build row is the range over three builds in a fresh directory, with uncontrolled caches. Reproduce it with [`benchmarks/uibench`](benchmarks/uibench/); conditions, caveats and how the build time was measured are in [docs/performance.md](docs/performance.md).
 
 ## What you get
 
 - **25+ widgets:** buttons, inputs, toggles, sliders, dropdowns, date picker, data grid, tree, tabs, dialogs, drawers, snackbars, context menus, 32 icons.
 - **Layout:** `VStack`, `HStack`, `ZStack`, `Grid`, `Flex`, `Scroll`, responsive breakpoints, page navigation with transitions.
-- **State:** `ui.NewState`, `ui.Computed`, and `ui.Invalidate()` for updates from goroutines.
+- **State:** `ui.NewState`, `ui.Computed`, and `ui.Post` for handing results from goroutines to the UI.
 - **Ten themes:** Fluent, Material 3, Catppuccin, Nord and Solarized, each light and dark, switchable at runtime, with a font scale.
 - **Node canvas:** a flow-graph editor with pan, zoom, typed ports and live widgets inside nodes.
 - **Charts:** `ui.Polyline` for lines that change every frame.
