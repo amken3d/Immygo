@@ -106,18 +106,18 @@ Each text style has `Size` (in Sp), `Weight`, `LineHeight`, and `Alignment`.
 | `DisplayLarge` | 57sp | Medium | Hero text |
 | `DisplayMedium` | 45sp | Medium | Page titles |
 | `DisplaySmall` | 36sp | Medium | Section titles |
-| `HeadlineLarge` | 32sp | Bold | Major headings |
-| `HeadlineMedium` | 28sp | Bold | Subheadings |
-| `HeadlineSmall` | 24sp | Bold | Minor headings |
-| `TitleLarge` | 22sp | SemiBold | Large titles |
-| `TitleMedium` | 16sp | SemiBold | Titles |
-| `TitleSmall` | 14sp | SemiBold | Small titles |
-| `BodyLarge` | 16sp | Medium | Large body text |
-| `BodyMedium` | 14sp | Medium | Default body text |
-| `BodySmall` | 12sp | Medium | Small text |
-| `LabelLarge` | 14sp | SemiBold | Prominent labels |
-| `LabelMedium` | 12sp | SemiBold | Labels |
-| `LabelSmall` | 11sp | SemiBold | Captions, hints |
+| `HeadlineLarge` | 32sp | SemiBold | Major headings |
+| `HeadlineMedium` | 28sp | SemiBold | Subheadings |
+| `HeadlineSmall` | 24sp | SemiBold | Minor headings |
+| `TitleLarge` | 22sp | Medium | Large titles |
+| `TitleMedium` | 16sp | Medium | Titles |
+| `TitleSmall` | 14sp | Medium | Small titles |
+| `BodyLarge` | 16sp | Regular | Large body text |
+| `BodyMedium` | 14sp | Regular | Default body text |
+| `BodySmall` | 12sp | Regular | Small text |
+| `LabelLarge` | 14sp | Medium | Prominent labels |
+| `LabelMedium` | 12sp | Medium | Labels |
+| `LabelSmall` | 11sp | Medium | Captions, hints |
 
 ### Using Typography
 

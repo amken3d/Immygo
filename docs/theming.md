@@ -117,18 +117,18 @@ Each text style has `Size` (in Sp), `Weight`, `LineHeight`, and `Alignment`.
 | `DisplayLarge` | 48sp | Medium | Hero text |
 | `DisplayMedium` | 38sp | Medium | Page titles |
 | `DisplaySmall` | 31sp | Medium | Section titles |
-| `HeadlineLarge` | 27sp | Bold | Major headings |
-| `HeadlineMedium` | 24sp | Bold | Subheadings |
-| `HeadlineSmall` | 20sp | Bold | Minor headings |
-| `TitleLarge` | 19sp | SemiBold | Large titles |
-| `TitleMedium` | 14sp | SemiBold | Titles |
-| `TitleSmall` | 12sp | SemiBold | Small titles |
-| `BodyLarge` | 14sp | Medium | Large body text |
-| `BodyMedium` | 12sp | Medium | Default body text |
-| `BodySmall` | 10sp | Medium | Small text |
-| `LabelLarge` | 12sp | SemiBold | Prominent labels |
-| `LabelMedium` | 10sp | SemiBold | Labels |
-| `LabelSmall` | 9sp | SemiBold | Captions, hints |
+| `HeadlineLarge` | 27sp | SemiBold | Major headings |
+| `HeadlineMedium` | 24sp | SemiBold | Subheadings |
+| `HeadlineSmall` | 20sp | SemiBold | Minor headings |
+| `TitleLarge` | 19sp | Medium | Large titles |
+| `TitleMedium` | 14sp | Medium | Titles |
+| `TitleSmall` | 12sp | Medium | Small titles |
+| `BodyLarge` | 14sp | Regular | Large body text |
+| `BodyMedium` | 12sp | Regular | Default body text |
+| `BodySmall` | 10sp | Regular | Small text |
+| `LabelLarge` | 12sp | Medium | Prominent labels |
+| `LabelMedium` | 10sp | Medium | Labels |
+| `LabelSmall` | 9sp | Medium | Captions, hints |
 
 The defaults run roughly 15% smaller than the Material 3 baseline scale (which is tuned for Android phone DPIs); the smaller values feel right on typical desktop displays. If your app needs the larger Material defaults, multiply with `WithFontScale(1.18)` or higher.
 
