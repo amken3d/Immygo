@@ -30,18 +30,18 @@ Medians of three runs.
 
 | Metric | ImmyGo | GPUI |
 |---|---:|---:|
-| Startup to first frame | 77 ms | 131 ms |
+| Startup to first frame | 76 ms | 128 ms |
 | Binary size | 13.4 MB | 27.6 MB |
-| Peak memory (RSS) | 207 MB | 169 MB |
+| Peak memory (RSS) | 207 MB | 170 MB |
 | **dashboard:** frames per second | 60.0 | 60.0 |
-| **dashboard:** CPU per frame | 3.88 ms | 2.16 ms |
+| **dashboard:** CPU per frame | 3.80 ms | 2.41 ms |
 | **dashboard:** frame interval p99 | 17.6 ms | 16.9 ms |
 | **grid:** frames per second | 60.0 | 60.0 |
-| **grid:** CPU per frame | 1.73 ms | 1.11 ms |
-| **grid:** frame interval p99 | 17.6 ms | 16.9 ms |
+| **grid:** CPU per frame | 1.62 ms | 1.09 ms |
+| **grid:** frame interval p99 | 17.3 ms | 17.1 ms |
 | **churn:** frames per second | 60.0 | 60.0 |
-| **churn:** CPU per frame | 9.23 ms | 4.18 ms |
-| **churn:** frame interval p99 | 18.3 ms | 16.8 ms |
+| **churn:** CPU per frame | 9.17 ms | 4.27 ms |
+| **churn:** frame interval p99 | 18.2 ms | 16.8 ms |
 | **idle:** frames per second | 1.0 | 1.0 |
 | **idle:** CPU load (one core) | 0.2% | 0.4% |
 
@@ -50,7 +50,7 @@ Neither framework dropped a frame in any scene.
 ### Setup
 
 - Intel Core i5-12600KF, Linux 6.17, X11 session, 60 Hz display.
-- ImmyGo at commit `1975ad7` (Gio v0.10.3, Go 1.26.2). GPUI from `zed-industries/zed@bbe8099` (Rust 1.100.0, as pinned by `gpui-app/rust-toolchain.toml`).
+- ImmyGo at the commit that adds the reference report (Gio v0.10.3, Go 1.26.2). GPUI from `zed-industries/zed@bbe8099` (Rust 1.100.0, as pinned by `gpui-app/rust-toolchain.toml`).
 - Each scene ran 12 seconds; the first 2 were not measured.
 - CPU is process CPU time from `getrusage` (all threads), divided by frames or by wall time. GPU time is not measured.
 - The benchmark is in [`benchmarks/uibench`](https://github.com/amken3d/immygo/tree/master/benchmarks/uibench) in the repository: both apps, the runner script and the unedited report these figures come from. Run `./run.sh` there to reproduce them on your own hardware.
@@ -58,7 +58,7 @@ Neither framework dropped a frame in any scene.
 ### Reading the numbers
 
 - **Where ImmyGo is ahead:** startup, binary size, build time and idle cost.
-- **Where GPUI is ahead:** CPU per animated frame (1.6× to 2.2× less) and memory. GPUI batches drawing into far fewer GPU calls; Gio issues one per shape and per text label. GPUI also uses subpixel text antialiasing, so its text looks crisper on standard-density displays; Gio's text is greyscale-antialiased.
+- **Where GPUI is ahead:** CPU per animated frame (1.5× to 2.1× less) and memory. GPUI batches drawing into far fewer GPU calls; Gio issues one per shape and per text label. GPUI also uses subpixel text antialiasing, so its text looks crisper on standard-density displays; Gio's text is greyscale-antialiased.
 - **What it means in practice:** both hold 60 fps with room to spare on this machine. The per-frame gap matters most for screens that redraw hundreds of shapes every frame; for ordinary apps, which redraw on input, the idle and startup figures matter more.
 
 ### Build time
