@@ -347,9 +347,22 @@ IMMYGO_DEBUG=1 go run ./myapp/
 
 See the [AI Integration Guide](ai.md) for full details on all AI developer features.
 
+## Running in the browser (Wasm)
+
+ImmyGo apps run in the browser through Gio's WebAssembly target. A helper script bundles the showcase as a static site:
+
+```bash
+scripts/build-wasm-showcase.sh                   # → ./website-wasm/
+scripts/build-wasm-showcase.sh public/demo       # custom output directory
+cd website-wasm && python3 -m http.server 8000   # serve locally
+```
+
+The output directory holds `index.html`, `showcase.wasm` and `wasm_exec.js`; put it on any static host. The bundle is about 20 MB raw and 5 MB gzipped. The local-LLM provider (Yzma) is left out of browser builds because it needs CGO; everything else, including the node canvas, works.
+
 ## Next Steps
 
 - [Widgets Reference](widgets.md) — All controls with declarative and lower-level examples
 - [Layouts Guide](layouts.md) — Composition patterns for both API levels
 - [Theming Guide](theming.md) — Customizing colors, typography, runtime theme switching
 - [AI Integration](ai.md) — AI capabilities, MCP server, dev tools, prototyping, and debugging
+- [Performance](performance.md) — How ImmyGo renders, the GPUI comparison, and how to keep an app fast
