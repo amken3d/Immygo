@@ -73,7 +73,7 @@ System packages:
 | Frame rate, three animated scenes | 60 fps | 60 fps |
 | Startup to first frame | **77 ms** | 131 ms |
 | Binary size | **13.4 MB** | 27.6 MB |
-| Release build of the benchmark app | **6 s** | 74 s |
+| Release build of the benchmark app | **1–6 s** | 74–110 s |
 | CPU when idle | **0.2%** | 0.4% |
 | CPU per frame, dashboard with 8 live charts | 3.9 ms | **2.2 ms** |
 | CPU per frame, 100,000-row grid scrolling | 1.7 ms | **1.1 ms** |

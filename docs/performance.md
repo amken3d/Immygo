@@ -60,9 +60,11 @@ Neither framework dropped a frame in any scene.
 
 | | ImmyGo | GPUI |
 |---|---:|---:|
-| Release build of the benchmark app, as reported by the benchmark script | 6 s | 74 s |
+| Release build of the benchmark app, as reported by the benchmark script | 1–6 s | 74–110 s |
 
-This is one run on the benchmark machine with dependencies already downloaded; cache state was not otherwise controlled. Go keeps compiled packages in a machine-wide cache, while Cargo compiles dependencies per project, which is part of why the two differ.
+These are the three runs on the benchmark machine in which the benchmark was built in a fresh directory, with dependency sources already downloaded: ImmyGo took 6 s, 1 s and 1 s; GPUI took 74 s, 88 s and 110 s.
+
+This is not a cold-against-cold comparison, and it reflects how the two toolchains behave rather than a tuned measurement. Go keeps compiled packages in a machine-wide cache, so a fresh checkout reuses the framework it has already compiled. Cargo compiles dependencies per project, so a fresh checkout compiles GPUI again. ImmyGo's build from a truly empty cache is in the table below.
 
 Measured separately for ImmyGo on a 4-core cloud VM:
 
