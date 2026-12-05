@@ -149,15 +149,18 @@ func OnInit(fn func()) Option {
 // animation, State.Set or State.Update, ThemeRefValue.Set, or a call to
 // Invalidate. An idle app draws nothing and uses no CPU.
 //
-// Changes made inside event handlers (OnClick, OnChange, ...) are always
-// picked up, including changes to plain variables. Changes made from a
-// goroutine or timer are picked up when they go through State, or when
-// the code calls Invalidate afterwards:
+// Changes made inside ImmyGo's event handlers (OnClick, OnChange, ...) are
+// picked up, including changes to plain variables. A goroutine or timer
+// should change state through State, or hand its result over with Post,
+// which runs a function on the UI goroutine before the next frame:
 //
 //	go func() {
-//	    result = fetch()   // plain variable read by the build function
-//	    ui.Invalidate()    // without this the screen updates on the next input
+//	    r := fetch()
+//	    ui.Post(func() { result = r }) // plain variable read by the build function
 //	}()
+//
+// Views and widgets are not safe to use from other goroutines; call their
+// methods (SetValue, ScrollToRow, Show, ...) inside Post too.
 //
 // Pass ContinuousRedraw to draw on every display refresh instead.
 func Run(title string, build func() View, opts ...Option) {
@@ -225,7 +228,9 @@ func Run(title string, build func() View, opts ...Option) {
 				bg.Pop()
 
 				// Build and render the view tree.
+				beginBuild()
 				view := build()
+				endBuild()
 				if view != nil {
 					view.layout(gtx, th)
 				}

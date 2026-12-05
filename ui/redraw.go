@@ -51,16 +51,16 @@ func startFrameStats() {
 // Invalidate requests a new frame. It is safe to call from any goroutine
 // and before the window exists.
 //
-// State.Set, State.Update and ThemeRefValue.Set call it for you. Call it
-// yourself after changing anything else the build function reads from
-// outside an event handler — for example a plain variable updated by a
-// goroutine or timer:
+// State.Set, State.Update, ThemeRefValue.Set and Post call it for you.
+// Call it yourself when the build function animates on its own (call it
+// from build() for as long as the animation runs), or after changing data
+// that you guard with your own lock. To hand a goroutine's result to the
+// build function, use Post, which also runs the change on the UI goroutine
+// so the build function never reads it half-written:
 //
 //	go func() {
-//	    for line := range lines {
-//	        log = append(log, line) // plain variable read by build()
-//	        ui.Invalidate()
-//	    }
+//	    rows := loadRows()
+//	    ui.Post(func() { tableRows = rows }) // plain variable read by build()
 //	}()
 func Invalidate() {
 	redraw.pending.Store(true)
@@ -83,14 +83,25 @@ func Invalidate() {
 	}
 }
 
-func kickRedraw(w *app.Window) {
+// invalidater is the part of *app.Window that kickRedraw uses.
+type invalidater interface{ Invalidate() }
+
+// kickGiveUp is how long kickRedraw keeps retrying while no frame starts.
+// A hidden or minimized window draws no frames, and retrying until it is
+// shown again would wake the process for nothing; the request stays
+// pending, and the frame drawn when the window reappears consumes it.
+var kickGiveUp = time.Second
+
+func kickRedraw(w invalidater) {
 	delay := 2 * time.Millisecond
+	var waited time.Duration
 	for {
 		time.Sleep(delay)
-		if !redraw.pending.Load() {
+		waited += delay
+		if !redraw.pending.Load() || waited >= kickGiveUp {
 			redraw.kicking.Store(false)
 			// A request may have arrived between the load and the store.
-			if !redraw.pending.Load() || !redraw.kicking.CompareAndSwap(false, true) {
+			if !redraw.pending.Load() || waited >= kickGiveUp || !redraw.kicking.CompareAndSwap(false, true) {
 				return
 			}
 		}
@@ -122,11 +133,12 @@ type frameScheduler struct {
 	pointerTag    struct{ _ byte }
 }
 
-// begin marks the start of a frame.
+// begin marks the start of a frame and runs the functions queued by Post,
+// before build() reads the app's state.
 func (f *frameScheduler) begin() {
 	redraw.inFrame.Store(true)
 	redraw.frames.Add(1)
-	requested := redraw.pending.Swap(false)
+	requested := runPosted()
 	f.explained = requested || f.selfScheduled
 	f.selfScheduled = false
 }

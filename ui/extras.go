@@ -240,7 +240,8 @@ func (dg *DataGridView) SelectedRow() int {
 
 // ScrollToRow scrolls so that row i is the first visible row and requests
 // a redraw. Out-of-range values are clamped. Safe to call every frame: it
-// only requests a redraw when the position actually changes.
+// only requests a redraw when the position actually changes. From a
+// goroutine, call it inside Post.
 //
 //	grid.ScrollToRow(0)             // back to top
 //	grid.ScrollToRow(len(rows) - 1) // jump to the end

@@ -35,6 +35,9 @@ func (s *State[T]) Set(v T) {
 	s.val = v
 	s.version++
 	s.mu.Unlock()
+	if debugEnabled {
+		noteStateChange()
+	}
 	Invalidate()
 }
 
@@ -49,6 +52,9 @@ func (s *State[T]) Update(fn func(T) T) {
 		s.val = fn(s.val)
 		s.version++
 	}()
+	if debugEnabled {
+		noteStateChange()
+	}
 	Invalidate()
 }
 
