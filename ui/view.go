@@ -43,6 +43,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/amken3d/immygo/theme"
+	"github.com/amken3d/immygo/widget"
 )
 
 // View is anything that can be rendered. All ui elements implement this.
@@ -376,9 +377,9 @@ func (b borderMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.
 
 	call.Add(gtx.Ops)
 
-	r := gtx.Dp(b.radius)
-	rr := clip.UniformRRect(image.Rectangle{Max: dims.Size}, r)
-	defer clip.Stroke{Path: rr.Path(gtx.Ops), Width: b.width}.Op().Push(gtx.Ops).Pop()
+	// The outline comes from a cross-frame cache, so a border that keeps
+	// its size is not re-stroked every frame.
+	defer widget.RoundedRectStrokeOp(dims.Size, gtx.Dp(b.radius), b.width).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: b.color}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 	return dims
@@ -405,9 +406,7 @@ func (r roundedMod) apply(gtx layout.Context, th *theme.Theme, next View) layout
 	dims := next.layout(gtx, th)
 	call := macro.Stop()
 
-	rad := gtx.Dp(r.radius)
-	rr := clip.UniformRRect(image.Rectangle{Max: dims.Size}, rad)
-	defer rr.Push(gtx.Ops).Pop()
+	defer widget.RoundedRectOp(dims.Size, gtx.Dp(r.radius)).Push(gtx.Ops).Pop()
 	call.Add(gtx.Ops)
 	return dims
 }

@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"sync"
 
 	"gioui.org/f32"
 	"gioui.org/layout"
@@ -20,8 +21,7 @@ func fillRect(gtx layout.Context, col color.NRGBA, size image.Point, radius int)
 	if col.A == 0 {
 		return
 	}
-	rr := clip.UniformRRect(image.Rectangle{Max: size}, radius)
-	defer rr.Push(gtx.Ops).Pop()
+	defer RoundedRectOp(size, radius).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: col}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 }
@@ -31,16 +31,91 @@ func strokeRect(gtx layout.Context, col color.NRGBA, size image.Point, radius in
 	if col.A == 0 || width <= 0 {
 		return
 	}
-	r := float32(radius)
-	var p clip.Path
-	p.Begin(gtx.Ops)
-	roundedRectPath(&p, float32(size.X), float32(size.Y), r)
-	defer clip.Stroke{
-		Path:  p.End(),
-		Width: width,
-	}.Op().Push(gtx.Ops).Pop()
+	defer shapes.get(shapeKey{kind: shapeBorder, w: size.X, h: size.Y, r: radius, stroke: width}).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: col}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
+}
+
+// RoundedRectOp returns the clip for a rounded rectangle of the given size
+// with its top-left corner at the origin.
+//
+// Unlike clip.UniformRRect(...).Op(gtx.Ops), which writes a fresh path into
+// the frame every time, the path comes from a cache that lives across
+// frames. Gio recognises a path it has seen before and reuses the geometry
+// it already built and uploaded for it, so a shape that does not change
+// size costs almost nothing to draw again.
+func RoundedRectOp(size image.Point, radius int) clip.Op {
+	if radius == 0 {
+		return clip.Rect(image.Rectangle{Max: size}).Op()
+	}
+	return shapes.get(shapeKey{kind: shapeFill, w: size.X, h: size.Y, r: radius})
+}
+
+// RoundedRectStrokeOp is RoundedRectOp for the outline of the rectangle,
+// stroked at the given width.
+func RoundedRectStrokeOp(size image.Point, radius int, width float32) clip.Op {
+	return shapes.get(shapeKey{kind: shapeStroke, w: size.X, h: size.Y, r: radius, stroke: width})
+}
+
+type shapeKind uint8
+
+const (
+	shapeFill   shapeKind = iota // filled clip.UniformRRect
+	shapeStroke                  // stroked clip.UniformRRect
+	shapeBorder                  // stroked roundedRectPath (widget borders)
+)
+
+type shapeKey struct {
+	kind    shapeKind
+	w, h, r int
+	stroke  float32
+}
+
+// shapeCache holds recently used shape paths, each recorded in its own
+// long-lived op list. It keeps two generations: when the current one fills
+// up it becomes the old one, and whatever was not used since is dropped.
+// Sizes that change every frame (an animated resize) therefore cannot grow
+// it without bound.
+type shapeCache struct {
+	mu       sync.Mutex
+	cur, old map[shapeKey]clip.Op
+}
+
+const shapeGeneration = 512
+
+var shapes shapeCache
+
+func (c *shapeCache) get(k shapeKey) clip.Op {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if op, ok := c.cur[k]; ok {
+		return op
+	}
+	op, ok := c.old[k]
+	if !ok {
+		op = buildShape(k)
+	}
+	if len(c.cur) >= shapeGeneration || c.cur == nil {
+		c.old, c.cur = c.cur, make(map[shapeKey]clip.Op, shapeGeneration)
+	}
+	c.cur[k] = op
+	return op
+}
+
+func buildShape(k shapeKey) clip.Op {
+	ops := new(op.Ops) // owned by the returned clip.Op's path
+	size := image.Pt(k.w, k.h)
+	switch k.kind {
+	case shapeFill:
+		return clip.Outline{Path: clip.UniformRRect(image.Rectangle{Max: size}, k.r).Path(ops)}.Op()
+	case shapeStroke:
+		return clip.Stroke{Path: clip.UniformRRect(image.Rectangle{Max: size}, k.r).Path(ops), Width: k.stroke}.Op()
+	default:
+		var p clip.Path
+		p.Begin(ops)
+		roundedRectPath(&p, float32(k.w), float32(k.h), float32(k.r))
+		return clip.Stroke{Path: p.End(), Width: k.stroke}.Op()
+	}
 }
 
 // roundedRectPath appends a rounded rectangle to a clip path.
