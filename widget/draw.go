@@ -60,9 +60,12 @@ func RoundedRectStrokeOp(size image.Point, radius int, width float32) clip.Op {
 type shapeKind uint8
 
 const (
-	shapeFill   shapeKind = iota // filled clip.UniformRRect
-	shapeStroke                  // stroked clip.UniformRRect
-	shapeBorder                  // stroked roundedRectPath (widget borders)
+	shapeFill      shapeKind = iota // filled clip.UniformRRect
+	shapeStroke                     // stroked clip.UniformRRect
+	shapeBorder                     // stroked roundedRectPath (widget borders)
+	shapeCheck                      // checkbox tick scaled to w x h
+	shapeChevronUp                  // dropdown chevron, fixed size
+	shapeChevronDown
 )
 
 type shapeKey struct {
@@ -71,21 +74,20 @@ type shapeKey struct {
 	stroke  float32
 }
 
-// shapeCache holds recently used shape paths, each recorded in its own
-// long-lived op list. It keeps two generations: when the current one fills
-// up it becomes the old one, and whatever was not used since is dropped.
-// Sizes that change every frame (an animated resize) therefore cannot grow
-// it without bound.
-type shapeCache struct {
+// clipCache holds recently used clip paths, each recorded in its own
+// long-lived op list so that Gio recognises it from frame to frame. It
+// keeps two generations: when the current one fills up it becomes the old
+// one, and whatever was not used since is dropped. Keys that change every
+// frame (an animated resize) therefore cannot grow it without bound.
+type clipCache[K comparable] struct {
 	mu       sync.Mutex
-	cur, old map[shapeKey]clip.Op
+	cur, old map[K]clip.Op
+	build    func(K) clip.Op
 }
 
-const shapeGeneration = 512
+const clipCacheGeneration = 512
 
-var shapes shapeCache
-
-func (c *shapeCache) get(k shapeKey) clip.Op {
+func (c *clipCache[K]) get(k K) clip.Op {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if op, ok := c.cur[k]; ok {
@@ -93,14 +95,16 @@ func (c *shapeCache) get(k shapeKey) clip.Op {
 	}
 	op, ok := c.old[k]
 	if !ok {
-		op = buildShape(k)
+		op = c.build(k)
 	}
-	if len(c.cur) >= shapeGeneration || c.cur == nil {
-		c.old, c.cur = c.cur, make(map[shapeKey]clip.Op, shapeGeneration)
+	if len(c.cur) >= clipCacheGeneration || c.cur == nil {
+		c.old, c.cur = c.cur, make(map[K]clip.Op, clipCacheGeneration)
 	}
 	c.cur[k] = op
 	return op
 }
+
+var shapes = clipCache[shapeKey]{build: buildShape}
 
 func buildShape(k shapeKey) clip.Op {
 	ops := new(op.Ops) // owned by the returned clip.Op's path
@@ -110,11 +114,32 @@ func buildShape(k shapeKey) clip.Op {
 		return clip.Outline{Path: clip.UniformRRect(image.Rectangle{Max: size}, k.r).Path(ops)}.Op()
 	case shapeStroke:
 		return clip.Stroke{Path: clip.UniformRRect(image.Rectangle{Max: size}, k.r).Path(ops), Width: k.stroke}.Op()
-	default:
+	case shapeBorder:
 		var p clip.Path
 		p.Begin(ops)
 		roundedRectPath(&p, float32(k.w), float32(k.h), float32(k.r))
 		return clip.Stroke{Path: p.End(), Width: k.stroke}.Op()
+	case shapeCheck:
+		var p clip.Path
+		p.Begin(ops)
+		sx, sy := float32(k.w)/20.0, float32(k.h)/20.0
+		p.MoveTo(f32.Pt(5*sx, 10*sy))
+		p.LineTo(f32.Pt(8.5*sx, 13.5*sy))
+		p.LineTo(f32.Pt(15*sx, 6.5*sy))
+		return clip.Stroke{Path: p.End(), Width: 2.0 * sx}.Op()
+	default: // chevrons
+		var p clip.Path
+		p.Begin(ops)
+		if k.kind == shapeChevronUp {
+			p.MoveTo(f32.Pt(0, 8))
+			p.LineTo(f32.Pt(6, 2))
+			p.LineTo(f32.Pt(12, 8))
+		} else {
+			p.MoveTo(f32.Pt(0, 4))
+			p.LineTo(f32.Pt(6, 10))
+			p.LineTo(f32.Pt(12, 4))
+		}
+		return clip.Stroke{Path: p.End(), Width: 1.5}.Op()
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"time"
 
-	"gioui.org/f32"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -320,23 +319,11 @@ func (dd *DropDown) layoutPopup(gtx layout.Context, th *theme.Theme, width int, 
 }
 
 func (dd *DropDown) drawChevron(gtx layout.Context, col color.NRGBA, up bool) {
-	var p clip.Path
-	p.Begin(gtx.Ops)
-
+	kind := shapeChevronDown
 	if up {
-		p.MoveTo(f32.Pt(0, 8))
-		p.LineTo(f32.Pt(6, 2))
-		p.LineTo(f32.Pt(12, 8))
-	} else {
-		p.MoveTo(f32.Pt(0, 4))
-		p.LineTo(f32.Pt(6, 10))
-		p.LineTo(f32.Pt(12, 4))
+		kind = shapeChevronUp
 	}
-
-	defer clip.Stroke{
-		Path:  p.End(),
-		Width: 1.5,
-	}.Op().Push(gtx.Ops).Pop()
+	defer shapes.get(shapeKey{kind: kind}).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: col}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 }

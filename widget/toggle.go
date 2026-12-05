@@ -300,20 +300,7 @@ func (c *Checkbox) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 
 // drawCheckmark draws a simple checkmark inside a box.
 func drawCheckmark(gtx layout.Context, size image.Point, col color.NRGBA) {
-	var p clip.Path
-	p.Begin(gtx.Ops)
-
-	sx := float32(size.X) / 20.0
-	sy := float32(size.Y) / 20.0
-
-	p.MoveTo(f32.Pt(5*sx, 10*sy))
-	p.LineTo(f32.Pt(8.5*sx, 13.5*sy))
-	p.LineTo(f32.Pt(15*sx, 6.5*sy))
-
-	defer clip.Stroke{
-		Path:  p.End(),
-		Width: 2.0 * sx,
-	}.Op().Push(gtx.Ops).Pop()
+	defer shapes.get(shapeKey{kind: shapeCheck, w: size.X, h: size.Y}).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: col}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 }

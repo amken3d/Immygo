@@ -99,12 +99,42 @@ func (ic *Icon) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 
 // drawIconPath draws the vector paths for each icon, scaled to fit in
 // an s×s square. All paths are designed on a 24×24 grid and scaled up.
+// drawIconPath paints an icon. The stroke outline comes from a cache that
+// lives across frames, so an icon is run through Gio's stroker once per
+// size rather than on every frame.
 func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA) {
+	shape := iconShapes.get(iconKey{name: name, size: s})
+	if shape == (clip.Op{}) {
+		return // unknown icon
+	}
+	defer shape.Push(gtx.Ops).Pop()
+	paint.ColorOp{Color: col}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+}
+
+type iconKey struct {
+	name IconName
+	size float32
+}
+
+var iconShapes = clipCache[iconKey]{build: func(k iconKey) clip.Op {
+	var shape clip.Op
+	iconPath(k.name, k.size, func(width float32, fn func(p *clip.Path)) {
+		var p clip.Path
+		p.Begin(new(op.Ops)) // owned by the returned clip.Op's path
+		fn(&p)
+		shape = clip.Stroke{Path: p.End(), Width: width}.Op()
+	})
+	return shape
+}}
+
+// iconPath describes the named icon by calling stroke with its outline.
+func iconPath(name IconName, s float32, stroke func(width float32, fn func(p *clip.Path))) {
 	scale := s / 24.0
 
 	switch name {
 	case IconHome:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			// House outline
 			p.MoveTo(sc(3, 12, scale))
 			p.LineTo(sc(12, 3, scale))
@@ -123,7 +153,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 
 	case IconSettings:
 		// Gear — simplified cog
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			cx, cy, r := 12*scale, 12*scale, 3.5*scale
 			drawCirclePath(p, cx, cy, r, 12)
 			// Outer teeth (4 cardinal lines)
@@ -138,14 +168,14 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconSearch:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			drawCirclePath(p, 10.5*scale, 10.5*scale, 6*scale, 16)
 			p.MoveTo(sc(15.5, 15.5, scale))
 			p.LineTo(sc(21, 21, scale))
 		})
 
 	case IconClose:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(6, 6, scale))
 			p.LineTo(sc(18, 18, scale))
 			p.MoveTo(sc(18, 6, scale))
@@ -153,7 +183,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconAdd:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(12, 5, scale))
 			p.LineTo(sc(12, 19, scale))
 			p.MoveTo(sc(5, 12, scale))
@@ -161,13 +191,13 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconRemove:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(5, 12, scale))
 			p.LineTo(sc(19, 12, scale))
 		})
 
 	case IconEdit:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			// Pencil
 			p.MoveTo(sc(16, 3, scale))
 			p.LineTo(sc(21, 8, scale))
@@ -178,7 +208,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconDelete:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			// Trash can
 			p.MoveTo(sc(3, 6, scale))
 			p.LineTo(sc(21, 6, scale))
@@ -197,42 +227,42 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconCheck:
-		strokeIcon(gtx, col, 2.0*scale, func(p *clip.Path) {
+		stroke(2.0*scale, func(p *clip.Path) {
 			p.MoveTo(sc(5, 12, scale))
 			p.LineTo(sc(10, 17, scale))
 			p.LineTo(sc(19, 7, scale))
 		})
 
 	case IconChevronLeft:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(15, 4, scale))
 			p.LineTo(sc(7, 12, scale))
 			p.LineTo(sc(15, 20, scale))
 		})
 
 	case IconChevronRight:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(9, 4, scale))
 			p.LineTo(sc(17, 12, scale))
 			p.LineTo(sc(9, 20, scale))
 		})
 
 	case IconChevronUp:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(4, 15, scale))
 			p.LineTo(sc(12, 7, scale))
 			p.LineTo(sc(20, 15, scale))
 		})
 
 	case IconChevronDown:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(4, 9, scale))
 			p.LineTo(sc(12, 17, scale))
 			p.LineTo(sc(20, 9, scale))
 		})
 
 	case IconMenu:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(3, 6, scale))
 			p.LineTo(sc(21, 6, scale))
 			p.MoveTo(sc(3, 12, scale))
@@ -242,7 +272,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconUser:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			drawCirclePath(p, 12*scale, 8*scale, 4*scale, 12)
 			// Body arc
 			p.MoveTo(sc(4, 21, scale))
@@ -251,12 +281,12 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconStar:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			drawStarPath(p, 12*scale, 12*scale, 9*scale, 4*scale, 5)
 		})
 
 	case IconHeart:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(12, 21, scale))
 			p.CubeTo(sc(4, 15, scale), sc(2, 10, scale), sc(4, 7, scale))
 			p.CubeTo(sc(6, 4, scale), sc(10, 4, scale), sc(12, 7, scale))
@@ -265,7 +295,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconInfo:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			drawCirclePath(p, 12*scale, 12*scale, 9*scale, 16)
 			p.MoveTo(sc(12, 11, scale))
 			p.LineTo(sc(12, 17, scale))
@@ -274,7 +304,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconWarning:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(12, 3, scale))
 			p.LineTo(sc(22, 20, scale))
 			p.LineTo(sc(2, 20, scale))
@@ -286,7 +316,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconError:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			drawCirclePath(p, 12*scale, 12*scale, 9*scale, 16)
 			p.MoveTo(sc(9, 9, scale))
 			p.LineTo(sc(15, 15, scale))
@@ -295,7 +325,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconFolder:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(2, 7, scale))
 			p.LineTo(sc(2, 20, scale))
 			p.LineTo(sc(22, 20, scale))
@@ -306,7 +336,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconFile:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(6, 2, scale))
 			p.LineTo(sc(6, 22, scale))
 			p.LineTo(sc(18, 22, scale))
@@ -319,7 +349,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconDownload:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(12, 3, scale))
 			p.LineTo(sc(12, 15, scale))
 			p.MoveTo(sc(7, 11, scale))
@@ -330,7 +360,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconUpload:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(12, 16, scale))
 			p.LineTo(sc(12, 4, scale))
 			p.MoveTo(sc(7, 8, scale))
@@ -341,7 +371,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconRefresh:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			// Circular arrow
 			drawArcPath(p, 12*scale, 12*scale, 8*scale, -math.Pi/2, math.Pi, 12)
 			p.MoveTo(sc(12, 4, scale))
@@ -351,7 +381,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconSend:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(2, 12, scale))
 			p.LineTo(sc(22, 2, scale))
 			p.LineTo(sc(14, 22, scale))
@@ -360,7 +390,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconNotification:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			// Bell
 			p.MoveTo(sc(8, 18, scale))
 			p.LineTo(sc(8, 10, scale))
@@ -375,7 +405,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconLock:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			// Lock body
 			p.MoveTo(sc(6, 11, scale))
 			p.LineTo(sc(6, 20, scale))
@@ -387,7 +417,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconUnlock:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(6, 11, scale))
 			p.LineTo(sc(6, 20, scale))
 			p.LineTo(sc(18, 20, scale))
@@ -401,7 +431,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconEye:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			// Eye shape
 			p.MoveTo(sc(2, 12, scale))
 			p.CubeTo(sc(5, 6, scale), sc(8, 5, scale), sc(12, 5, scale))
@@ -413,7 +443,7 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 		})
 
 	case IconEyeOff:
-		strokeIcon(gtx, col, 1.5*scale, func(p *clip.Path) {
+		stroke(1.5*scale, func(p *clip.Path) {
 			p.MoveTo(sc(2, 12, scale))
 			p.CubeTo(sc(5, 6, scale), sc(8, 5, scale), sc(12, 5, scale))
 			p.CubeTo(sc(16, 5, scale), sc(19, 6, scale), sc(22, 12, scale))
@@ -429,19 +459,6 @@ func drawIconPath(gtx layout.Context, name IconName, s float32, col color.NRGBA)
 // sc scales a point from a 24×24 grid.
 func sc(x, y, scale float32) f32.Point {
 	return f32.Pt(x*scale, y*scale)
-}
-
-// strokeIcon draws a stroked path with the given color and width.
-func strokeIcon(gtx layout.Context, col color.NRGBA, width float32, fn func(p *clip.Path)) {
-	var p clip.Path
-	p.Begin(gtx.Ops)
-	fn(&p)
-	defer clip.Stroke{
-		Path:  p.End(),
-		Width: width,
-	}.Op().Push(gtx.Ops).Pop()
-	paint.ColorOp{Color: col}.Add(gtx.Ops)
-	paint.PaintOp{}.Add(gtx.Ops)
 }
 
 // drawCirclePath appends a circle to a path.
