@@ -34,6 +34,19 @@ const (
 // ui.Flex to fill a row).
 const DefaultTextFieldWidth unit.Dp = 200
 
+// textFieldWidth is the width, in pixels, of a field laid out with
+// constraints c. A single-line field takes defaultW, but never less than
+// the caller's minimum (so MinWidth only widens it, and an exact width or
+// a flex share is used as given) and never more than the space available.
+// A multi-line field is a block of text and takes all the width on offer,
+// unless that is unbounded (inside a horizontal scroll).
+func textFieldWidth(c layout.Constraints, defaultW int, singleLine bool) int {
+	if !singleLine && c.Max.X < 1<<16 {
+		return c.Max.X
+	}
+	return max(c.Min.X, min(defaultW, c.Max.X))
+}
+
 // TextField is a styled text input with placeholder, border, and focus states.
 // Features an animated focus glow ring and bottom accent line.
 type TextField struct {
@@ -149,18 +162,8 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 	// Decide the field's width up front so it stays put. Left to the
 	// editor, a field is as wide as its placeholder and then grows with
-	// every character typed. A minimum from the caller (a .Width(), a flex
-	// share) is used as is; otherwise the field takes a default width,
-	// limited to the space available. Text longer than the field scrolls.
-	fieldW := gtx.Constraints.Min.X
-	if fieldW == 0 {
-		fieldW = min(gtx.Dp(DefaultTextFieldWidth), gtx.Constraints.Max.X)
-		// A multi-line field is a block of text: it takes the width on
-		// offer, unless that is unbounded (inside a horizontal scroll).
-		if !t.Editor.SingleLine && gtx.Constraints.Max.X < 1<<16 {
-			fieldW = gtx.Constraints.Max.X
-		}
-	}
+	// every character typed. Text longer than the field scrolls.
+	fieldW := textFieldWidth(gtx.Constraints, gtx.Dp(DefaultTextFieldWidth), t.Editor.SingleLine)
 
 	cornerR := t.CornerRadius
 	if cornerR == 0 {
@@ -233,8 +236,14 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 		if t.Editor.SingleLine {
 			maxlines = 1
 		}
+		// Measure the hint at the width it is drawn in, the field's
+		// inside, so a long placeholder is truncated (single line) or
+		// wrapped instead of running past the border.
+		hgtx := gtx
+		hgtx.Constraints.Min.X = 0
+		hgtx.Constraints.Max.X = max(fieldW-2*gtx.Dp(pad), 0)
 		lbl := giowidget.Label{MaxLines: maxlines}
-		hintDims = lbl.Layout(gtx, th.Shaper, th.DefaultFont, th.Typo.BodyMedium.Size, t.Placeholder, colorMaterial(gtx.Ops, placeholderColor))
+		hintDims = lbl.Layout(hgtx, th.Shaper, th.DefaultFont, th.Typo.BodyMedium.Size, t.Placeholder, colorMaterial(gtx.Ops, placeholderColor))
 	}
 	hintCall := hintMacro.Stop()
 

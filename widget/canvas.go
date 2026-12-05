@@ -434,6 +434,9 @@ func (c *Canvas) handleViewportEvents(gtx layout.Context) {
 			if e.State != key.Press {
 				continue
 			}
+			// Deleting can run app callbacks that change what is drawn
+			// elsewhere in the window; draw it.
+			gtx.Execute(op.InvalidateCmd{})
 			switch e.Name {
 			case key.NameDeleteForward, key.NameDeleteBackward:
 				c.deleteSelected()

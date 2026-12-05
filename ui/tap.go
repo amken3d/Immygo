@@ -14,10 +14,24 @@ import (
 // OnTap call site (and per repetition of that call site within a frame, for
 // taps created in loops) and hands the same one back on the next frame.
 var tapStates struct {
-	frameTime time.Time
+	lastFrame tapFrame // the frame the counts below belong to
 	frame     uint64
 	counts    map[uintptr]int
 	entries   map[tapKey]*tapEntry
+}
+
+// tapFrame identifies a frame. Under Run, drawn counts frames and changes
+// on every one; elsewhere (a custom Gio loop, a benchmark) it stays put
+// and the frame clock tells frames apart. Using the clock alone is not
+// enough: two frames can carry the same timestamp, and the second would
+// then be numbered on from the first and lose every tap's state.
+type tapFrame struct {
+	drawn int64
+	now   time.Time
+}
+
+func (a tapFrame) same(b tapFrame) bool {
+	return a.drawn == b.drawn && a.now.Equal(b.now)
 }
 
 type tapKey struct {
@@ -42,7 +56,8 @@ func tapState(gtx layout.Context, pc uintptr) *giowidget.Clickable {
 		ts.counts = make(map[uintptr]int)
 		ts.entries = make(map[tapKey]*tapEntry)
 	}
-	if !gtx.Now.Equal(ts.frameTime) {
+	cur := tapFrame{drawn: redraw.frames.Load(), now: gtx.Now}
+	if !cur.same(ts.lastFrame) {
 		// First tap of a new frame: restart numbering and drop state for
 		// taps that were not laid out in the previous frame.
 		for k, e := range ts.entries {
@@ -50,7 +65,7 @@ func tapState(gtx layout.Context, pc uintptr) *giowidget.Clickable {
 				delete(ts.entries, k)
 			}
 		}
-		ts.frameTime = gtx.Now
+		ts.lastFrame = cur
 		ts.frame++
 		clear(ts.counts)
 	}

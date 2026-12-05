@@ -138,21 +138,29 @@ func (f *frameScheduler) begin() {
 // app's state, so a frame that delivered input can show stale values.
 // Such frames are followed by one settle frame.
 func (f *frameScheduler) end(gtx layout.Context) {
-	pointerActive := f.observePointer(gtx)
+	if f.finish(f.observePointer(gtx)) {
+		gtx.Execute(op.InvalidateCmd{})
+	}
+}
+
+// finish closes the frame and reports whether another one is needed.
+// pointerActive tells whether a pointer button event reached the window.
+func (f *frameScheduler) finish(pointerActive bool) bool {
 	redraw.inFrame.Store(false)
 	switch {
 	case f.continuous:
-		gtx.Execute(op.InvalidateCmd{})
+		return true
 	case redraw.pending.Load():
 		// State changed during this frame.
-		gtx.Execute(op.InvalidateCmd{})
+		return true
 	case pointerActive || !f.explained:
 		// Input may have run a handler, or the frame was triggered by
 		// something this scheduler cannot see (keys, hover, a widget
 		// timer). Draw once more so the screen reflects the result.
 		f.selfScheduled = true
-		gtx.Execute(op.InvalidateCmd{})
+		return true
 	}
+	return false
 }
 
 // observePointer reports whether a pointer button event reached the

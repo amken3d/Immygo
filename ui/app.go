@@ -204,13 +204,17 @@ func Run(title string, build func() View, opts ...Option) {
 				}
 				os.Exit(0)
 			case app.FrameEvent:
+				// Start the frame before reading any app state, the theme
+				// included: begin consumes pending redraw requests, so a
+				// change made after it is guaranteed another frame.
+				sched.begin()
+
 				// Resolve active theme: themeRef (dynamic) > config (static).
 				th := defaultTh
 				if themePtr != nil && *themePtr != nil {
 					th = *themePtr
 				}
 
-				sched.begin()
 				gtx := app.NewContext(&ops, e)
 
 				// Fill background.
