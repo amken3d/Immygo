@@ -82,7 +82,9 @@ func (p *PolylineView) layout(gtx layout.Context, th *theme.Theme) layout.Dimens
 		}
 		// Keep the line inside the view's box.
 		area := clip.Rect(image.Rectangle{Max: size}).Push(gtx.Ops)
-		spec := widget.StrokePolyline(gtx.Ops, pts, float32(gtx.Dp(p.stroke)))
+		// The width is converted without rounding to whole pixels: a
+		// 1.5dp line is 1.5px wide at scale 1, not 2px.
+		spec := widget.StrokePolyline(gtx.Ops, pts, gtx.Metric.PxPerDp*float32(p.stroke))
 		paint.FillShape(gtx.Ops, col, clip.Outline{Path: spec}.Op())
 		area.Pop()
 		*bufp = pts

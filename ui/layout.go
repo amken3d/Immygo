@@ -308,11 +308,18 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 	for i := range items {
 		if items[i].weight > 0 && items[i].child != nil {
 			share := int(float32(remaining) * items[i].weight / (totalWeight + float32(flexCount)))
+			// A flex child is given exactly its share along the stack's
+			// axis (minimum and maximum), so it fills the share instead of
+			// shrinking to its content. Otherwise siblings with equal
+			// weights end up with different widths, and a card whose text
+			// changes resizes every frame.
 			cgtx := gtx
 			cgtx.Constraints.Min = image.Point{}
 			if axis == layout.Vertical {
+				cgtx.Constraints.Min.Y = share
 				cgtx.Constraints.Max.Y = share
 			} else {
+				cgtx.Constraints.Min.X = share
 				cgtx.Constraints.Max.X = share
 			}
 			macro := op.Record(gtx.Ops)
