@@ -240,7 +240,9 @@ func (dd *DropDown) layoutHeader(gtx layout.Context, th *theme.Theme, width int)
 		if dd.Disabled {
 			chevronCol = theme.WithAlpha(th.Palette.OnSurface, 80)
 		}
-		chevronOff := op.Offset(image.Pt(width-24, (height-12)/2)).Push(gtx.Ops)
+		// The chevron is 12dp wide in a 24dp slot; sizes are in dp so it
+		// keeps its proportions on high-density displays.
+		chevronOff := op.Offset(image.Pt(width-gtx.Dp(24), (height-gtx.Dp(12))/2)).Push(gtx.Ops)
 		dd.drawChevron(gtx, chevronCol, dd.open)
 		chevronOff.Pop()
 
@@ -323,7 +325,7 @@ func (dd *DropDown) drawChevron(gtx layout.Context, col color.NRGBA, up bool) {
 	if up {
 		kind = shapeChevronUp
 	}
-	defer shapes.get(shapeKey{kind: kind}).Push(gtx.Ops).Pop()
+	defer shapes.get(shapeKey{kind: kind, stroke: gtx.Metric.PxPerDp}).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: col}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 }

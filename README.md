@@ -5,8 +5,8 @@
 ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes.
 
 <p align="center">
-  <img src="assets/Showcase1.png" alt="ImmyGo showcase: controls" width="400">
-  <img src="assets/Showcase2.png" alt="ImmyGo showcase: data" width="400">
+  <img src="assets/Showcase1.png" alt="ImmyGo showcase: controls in the Fluent Light theme" width="400">
+  <img src="assets/Showcase2.png" alt="ImmyGo showcase: a form in the Fluent Dark theme" width="400">
 </p>
 
 <p align="center">

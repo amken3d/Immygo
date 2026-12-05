@@ -64,7 +64,7 @@ const (
 	shapeStroke                     // stroked clip.UniformRRect
 	shapeBorder                     // stroked roundedRectPath (widget borders)
 	shapeCheck                      // checkbox tick scaled to w x h
-	shapeChevronUp                  // dropdown chevron, fixed size
+	shapeChevronUp                  // dropdown chevron; stroke holds px per dp
 	shapeChevronDown
 )
 
@@ -127,19 +127,20 @@ func buildShape(k shapeKey) clip.Op {
 		p.LineTo(f32.Pt(8.5*sx, 13.5*sy))
 		p.LineTo(f32.Pt(15*sx, 6.5*sy))
 		return clip.Stroke{Path: p.End(), Width: 2.0 * sx}.Op()
-	default: // chevrons
+	default: // chevrons, drawn on a 12dp grid; k.stroke carries px per dp
 		var p clip.Path
 		p.Begin(ops)
+		s := k.stroke
 		if k.kind == shapeChevronUp {
-			p.MoveTo(f32.Pt(0, 8))
-			p.LineTo(f32.Pt(6, 2))
-			p.LineTo(f32.Pt(12, 8))
+			p.MoveTo(f32.Pt(0, 8*s))
+			p.LineTo(f32.Pt(6*s, 2*s))
+			p.LineTo(f32.Pt(12*s, 8*s))
 		} else {
-			p.MoveTo(f32.Pt(0, 4))
-			p.LineTo(f32.Pt(6, 10))
-			p.LineTo(f32.Pt(12, 4))
+			p.MoveTo(f32.Pt(0, 4*s))
+			p.LineTo(f32.Pt(6*s, 10*s))
+			p.LineTo(f32.Pt(12*s, 4*s))
 		}
-		return clip.Stroke{Path: p.End(), Width: 1.5}.Op()
+		return clip.Stroke{Path: p.End(), Width: 1.5 * s}.Op()
 	}
 }
 
