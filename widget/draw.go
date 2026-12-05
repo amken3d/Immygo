@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 	"sync"
+	"time"
 
 	"gioui.org/f32"
 	"gioui.org/layout"
@@ -31,7 +32,7 @@ func strokeRect(gtx layout.Context, col color.NRGBA, size image.Point, radius in
 	if col.A == 0 || width <= 0 {
 		return
 	}
-	defer shapes.get(shapeKey{kind: shapeBorder, w: size.X, h: size.Y, r: radius, stroke: width}).Push(gtx.Ops).Pop()
+	defer shapes.get(shapeKey{kind: shapeBorder, w: size.X, h: size.Y, r: radius, stroke: quantizeStroke(width)}).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: col}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 }
@@ -54,7 +55,14 @@ func RoundedRectOp(size image.Point, radius int) clip.Op {
 // RoundedRectStrokeOp is RoundedRectOp for the outline of the rectangle,
 // stroked at the given width.
 func RoundedRectStrokeOp(size image.Point, radius int, width float32) clip.Op {
-	return shapes.get(shapeKey{kind: shapeStroke, w: size.X, h: size.Y, r: radius, stroke: width})
+	return shapes.get(shapeKey{kind: shapeStroke, w: size.X, h: size.Y, r: radius, stroke: quantizeStroke(width)})
+}
+
+// quantizeStroke rounds a stroke width to a quarter pixel. Animated widths
+// (a focus ring thickening) would otherwise add a cache entry for every
+// frame of the animation; a quarter pixel is not visible.
+func quantizeStroke(w float32) float32 {
+	return float32(math.Round(float64(w)*4)) / 4
 }
 
 type shapeKind uint8
@@ -79,13 +87,29 @@ type shapeKey struct {
 // keeps two generations: when the current one fills up it becomes the old
 // one, and whatever was not used since is dropped. Keys that change every
 // frame (an animated resize) therefore cannot grow it without bound.
+//
+// A generation starts at clipCacheGeneration entries. A screen that draws
+// more distinct shapes than that in every frame would turn generations
+// over within a single frame and rebuild every shape every frame, so when
+// two turnovers come closer together than clipCacheBurst (well under one
+// frame at 60 Hz) the generation size doubles, up to clipCacheMaxGeneration.
+// An animated resize turns generations over only every few frames and
+// leaves the size alone.
 type clipCache[K comparable] struct {
 	mu       sync.Mutex
 	cur, old map[K]clip.Op
 	build    func(K) clip.Op
+
+	limit    int       // current generation size; 0 means clipCacheGeneration
+	turnover time.Time // when cur last became old
+	now      func() time.Time
 }
 
-const clipCacheGeneration = 512
+const (
+	clipCacheGeneration    = 512
+	clipCacheMaxGeneration = 16384
+	clipCacheBurst         = 8 * time.Millisecond
+)
 
 func (c *clipCache[K]) get(k K) clip.Op {
 	c.mu.Lock()
@@ -97,8 +121,23 @@ func (c *clipCache[K]) get(k K) clip.Op {
 	if !ok {
 		op = c.build(k)
 	}
-	if len(c.cur) >= clipCacheGeneration || c.cur == nil {
-		c.old, c.cur = c.cur, make(map[K]clip.Op, clipCacheGeneration)
+	if c.limit == 0 {
+		c.limit = clipCacheGeneration
+	}
+	if c.cur == nil {
+		c.cur = make(map[K]clip.Op, c.limit)
+	} else if len(c.cur) >= c.limit {
+		now := time.Now
+		if c.now != nil {
+			now = c.now
+		}
+		t := now()
+		if !c.turnover.IsZero() && t.Sub(c.turnover) < clipCacheBurst && c.limit < clipCacheMaxGeneration {
+			c.limit *= 2
+		} else {
+			c.old, c.cur = c.cur, make(map[K]clip.Op, c.limit)
+		}
+		c.turnover = t
 	}
 	c.cur[k] = op
 	return op

@@ -25,8 +25,8 @@ type PolylineView struct {
 
 // Polyline draws a line through n points. at returns point i in unit
 // coordinates: x runs 0 (left) to 1 (right), y runs 0 (top) to 1 (bottom) of
-// the view's box. The view fills the available width; give it a height with
-// .Height().
+// the view's box. The view fills the available width and is 120dp tall
+// unless given a height: .Height(), or a share of a column with ui.Flex.
 //
 // It is built for data that changes every frame — charts, sparklines,
 // scope traces — and is cheap to redraw:
@@ -53,20 +53,21 @@ func (p *PolylineView) Background(c color.NRGBA) *Styled { return Style(p).Backg
 func (p *PolylineView) Width(dp unit.Dp) *Styled         { return Style(p).Width(dp) }
 func (p *PolylineView) Height(dp unit.Dp) *Styled        { return Style(p).Height(dp) }
 
-// polylineDefaultHeight is used when the view is given neither a height
-// nor a bounded space to fill (for example inside a scroll container).
+// polylineDefaultHeight is the height of a polyline that is not given one
+// (its minimum height is zero). It does not depend on the space available,
+// so a chart does not change size with the window or push its siblings
+// out of a short column.
 const polylineDefaultHeight unit.Dp = 120
+
+// polylineDefaultWidth is the width of a polyline with unbounded width
+// (inside a horizontal scroll), where filling the width is not possible.
+const polylineDefaultWidth unit.Dp = 300
 
 var polylinePoints = sync.Pool{New: func() any { return new([]f32.Point) }}
 
 func (p *PolylineView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	debugEnter("Polyline", gtx)
-	size := gtx.Constraints.Max
-	if def := gtx.Dp(polylineDefaultHeight); gtx.Constraints.Min.Y == 0 && size.Y > 4*def {
-		// No height was asked for and the space is effectively unbounded.
-		size.Y = def
-	}
-	size = gtx.Constraints.Constrain(size)
+	size := polylineSize(gtx.Constraints, gtx.Dp(polylineDefaultWidth), gtx.Dp(polylineDefaultHeight))
 
 	if p.n >= 2 && p.at != nil {
 		bufp := polylinePoints.Get().(*[]f32.Point)
@@ -94,4 +95,18 @@ func (p *PolylineView) layout(gtx layout.Context, th *theme.Theme) layout.Dimens
 	dims := layout.Dimensions{Size: size}
 	debugLeave(dims)
 	return dims
+}
+
+// polylineSize is the size of a polyline laid out with constraints c: the
+// full width (defW when that is unbounded), and the minimum height when
+// one is set, otherwise defH, limited to the space available.
+func polylineSize(c layout.Constraints, defW, defH int) image.Point {
+	size := c.Max
+	if size.X >= 1<<16 {
+		size.X = defW
+	}
+	if c.Min.Y == 0 {
+		size.Y = defH
+	}
+	return c.Constrain(size)
 }
