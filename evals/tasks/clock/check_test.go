@@ -50,8 +50,10 @@ func TestEvalClockRedraws(t *testing.T) {
 	if !strings.Contains(src, "ui.Post(") && !strings.Contains(src, "NewState") {
 		t.Error("the clock neither calls ui.Post nor keeps the time in a ui.State")
 	}
-	if m := regexp.MustCompile(`(?m)^var \w+ (string|time\.Time)\b`).FindString(src); m != "" {
-		t.Errorf("package-level %q: written by a goroutine, it never asks for a frame", m)
+	// A package-level variable is fine when it is changed in ui.Post (rule
+	// 4); without ui.Post, a goroutine writing it never asks for a frame.
+	if m := regexp.MustCompile(`(?m)^var \w+ (string|time\.Time)\b`).FindString(src); m != "" && !strings.Contains(src, "ui.Post(") {
+		t.Errorf("package-level %q without ui.Post: a goroutine writing it never asks for a frame", m)
 	}
 }
 

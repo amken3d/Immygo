@@ -41,7 +41,7 @@ Each `tasks/<name>/prompt.md` ends with the same contract: `package main`,
 |---|---|---|
 | todo | add, complete and remove items | `addItem` twice keeps the view free of warnings |
 | form | sign-up form with inline validation | `validate` returns 0, 1 and 1 messages for three inputs |
-| clock | a label updated every second | uses `ui.Post` or a `ui.State`; no package-level string or time written by a goroutine |
+| clock | a label updated every second | uses `ui.Post` or a `ui.State`; a package-level string or time only with `ui.Post` |
 | columns | two equal-width cards side by side | two `ui.Flex` children with the same weight |
 | grid | 1,000 sortable rows | uses `ui.DataGrid` |
 | settings | theme dropdown, toggle, slider | switches the theme through `NewThemeRef` and `Set` |

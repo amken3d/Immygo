@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Checks evals/score.go on two fixed clock apps: one correct, one that
-# writes a package-level string from a goroutine.
+# Checks evals/score.go on three fixed clock apps: two correct (a State;
+# a package-level string changed in ui.Post), and one that writes a
+# package-level string from a goroutine.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
-for fixture in good bad; do
+for fixture in good posted bad; do
 	d=$(mktemp -d)
 	trap 'rm -rf "$d"' EXIT
 	cp "$repo/evals/testdata/$fixture/main.go" "$d/"
@@ -13,6 +14,7 @@ for fixture in good bad; do
 	got=$(go run "$repo/evals/score.go" "$d" "$repo/evals/tasks/clock" "$fixture" 1)
 	case $fixture in
 	good) want=$'clock\tgood\t1\t1\t1\t1\t1' ;;
+	posted) want=$'clock\tposted\t1\t1\t1\t1\t1' ;;
 	bad) want=$'clock\tbad\t1\t1\t1\t1\t0' ;;
 	esac
 	if [[ $got == "$want" ]]; then
