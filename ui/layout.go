@@ -341,6 +341,21 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 		flexSpace = int(float32(remaining) * 1 / (totalWeight + float32(flexCount)))
 	}
 
+	// The stack is as wide (VStack) or tall (HStack) as its widest child,
+	// and at least its minimum constraint; Center and End place narrower
+	// children within that.
+	cross := 0
+	if axis == layout.Vertical {
+		cross = gtx.Constraints.Min.X
+	} else {
+		cross = gtx.Constraints.Min.Y
+	}
+	for _, item := range items {
+		if !item.flex {
+			cross = max(cross, crossSize(item.dims.Size, axis))
+		}
+	}
+
 	var cursor int
 	var totalSize image.Point
 
@@ -357,11 +372,18 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 				dims = layout.Dimensions{Size: image.Pt(flexSpace, 0)}
 			}
 		} else {
+			at := 0
+			switch alignment {
+			case layout.Middle:
+				at = (cross - crossSize(item.dims.Size, axis)) / 2
+			case layout.End:
+				at = cross - crossSize(item.dims.Size, axis)
+			}
 			var off op.TransformStack
 			if axis == layout.Vertical {
-				off = op.Offset(image.Pt(0, cursor)).Push(gtx.Ops)
+				off = op.Offset(image.Pt(at, cursor)).Push(gtx.Ops)
 			} else {
-				off = op.Offset(image.Pt(cursor, 0)).Push(gtx.Ops)
+				off = op.Offset(image.Pt(cursor, at)).Push(gtx.Ops)
 			}
 			item.call.Add(gtx.Ops)
 			off.Pop()
@@ -383,8 +405,10 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 
 	if axis == layout.Vertical {
 		totalSize.Y = cursor
+		totalSize.X = max(totalSize.X, cross)
 	} else {
 		totalSize.X = cursor
+		totalSize.Y = max(totalSize.Y, cross)
 	}
 
 	clear(items) // drop references to child views and ops before pooling
@@ -392,6 +416,14 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 	stackItemPool.Put(bufp)
 
 	return layout.Dimensions{Size: totalSize}
+}
+
+// crossSize is size's extent across a stack laid out along axis.
+func crossSize(size image.Point, axis layout.Axis) int {
+	if axis == layout.Vertical {
+		return size.X
+	}
+	return size.Y
 }
 
 // stackItem is stackLayout's per-child record.

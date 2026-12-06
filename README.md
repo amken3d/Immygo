@@ -140,6 +140,8 @@ cd examples/ui-showcase && go run .
 | `examples/ui-showcase` | Every widget, theme picker, node canvas |
 | `examples/todoapp` | CRUD app mixing declarative views and raw Gio |
 | `examples/node-canvas` | Flow editor with palette, save and load |
+| `examples/signal` | Live waveform with sliders and ten themes; idle when paused |
+| `examples/live-data` | Four live traces over a 100,000-row grid |
 | `examples/hello`, `examples/dashboard` | The lower-level API |
 
 The GIFs in this README are recorded offscreen by [`scripts/readme-gifs`](scripts/readme-gifs/main.go), which drives the views with scripted input; `go run ./scripts/readme-gifs` regenerates them (needs ffmpeg).

@@ -4,6 +4,7 @@ package dashboard
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"time"
 
@@ -82,7 +83,7 @@ func appLayout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	cpuProgress.Value = 0.5 + 0.3*float32(math.Sin(elapsed*0.5))
 	memProgress.Value = 0.35 + 0.15*float32(math.Sin(elapsed*0.7+1))
 	diskProgress.Value = 0.82 + 0.08*float32(math.Sin(elapsed*0.3+2))
-	netProgress.Value = 0.2 + 0.25*float32(math.Sin(elapsed*0.9+3))
+	netProgress.Value = 0.3 + 0.25*float32(math.Sin(elapsed*0.9+3)) // stays between 5% and 55%
 
 	return immylayout.NewDockPanel().
 		Child(immylayout.DockTop, func(gtx layout.Context) layout.Dimensions {
@@ -144,9 +145,10 @@ func overviewPage(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 			).Layout(gtx)
 		},
 
-		// Stat cards row
+		// Stat cards row: four equal columns. Each card's progress bar
+		// fills its width, so the columns are flexed, not stacked.
 		func(gtx layout.Context) layout.Dimensions {
-			return immylayout.NewHStack().WithSpacing(16).Children(
+			return equalColumns(gtx, gtx.Dp(16),
 				func(gtx layout.Context) layout.Dimensions {
 					return statCard(gtx, th, "CPU Usage", fmt.Sprintf("%.0f%%", cpuProgress.Value*100), cpuProgress)
 				},
@@ -159,7 +161,7 @@ func overviewPage(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 				func(gtx layout.Context) layout.Dimensions {
 					return statCard(gtx, th, "Network", fmt.Sprintf("%.0f%%", netProgress.Value*100), netProgress)
 				},
-			).Layout(gtx)
+			)
 		},
 
 		// Action buttons
@@ -197,6 +199,20 @@ func overviewPage(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 				}).Layout(gtx, th)
 		},
 	).Layout(gtx)
+}
+
+// equalColumns lays widgets out side by side in equal widths, gap apart.
+func equalColumns(gtx layout.Context, gap int, ws ...layout.Widget) layout.Dimensions {
+	children := make([]layout.FlexChild, 0, 2*len(ws))
+	for i, w := range ws {
+		if i > 0 {
+			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return layout.Dimensions{Size: image.Pt(gap, 0)}
+			}))
+		}
+		children = append(children, layout.Flexed(1, w))
+	}
+	return layout.Flex{}.Layout(gtx, children...)
 }
 
 func statCard(gtx layout.Context, th *theme.Theme, title, value string, bar *widget.ProgressBar) layout.Dimensions {
