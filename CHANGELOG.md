@@ -2,10 +2,13 @@
 
 All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
-## Unreleased
+## v0.1.8 (2026-12-06)
 
 ### Added
 
+- A Testing page (`docs/testing.md`): checking views with `ui.CheckView`
+  and `ui.Layout` inside `go test`, with no display or GPU, in CI and in a
+  coding agent's sandbox.
 - `ui.CheckView` lays a view out for a number of frames with the
   `IMMYGO_DEBUG` checks on and returns their warnings, so a test can assert
   that a view creates no stateful widgets in its build function and does not

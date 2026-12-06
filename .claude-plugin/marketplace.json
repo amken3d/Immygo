@@ -9,7 +9,7 @@
       "name": "immygo",
       "source": "./",
       "description": "Build Go desktop and web GUIs with ImmyGo: the ImmyGo skill and the immygo MCP server.",
-      "version": "0.1.7"
+      "version": "0.1.8"
     }
   ]
 }

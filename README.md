@@ -25,6 +25,7 @@ ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You descr
 - **Fast builds.** Rebuilding an app after a change takes about 2 seconds. A first build from an empty cache takes about 25 seconds. No code generation, no separate UI toolchain: `go build`.
 - **GPU rendering.** Every shape, shadow and glyph is drawn on the GPU through Gio (Vulkan, Metal, Direct3D, OpenGL ES, WebGL). A 100,000-row grid, 1,200 live cells and eight streaming charts each hold 60 fps.
 - **Idle means idle.** A frame is drawn only when state changes. A window with nothing happening uses about 0.2% of one CPU core.
+- **Tested without a window.** `ui.CheckView` lays a view out inside `go test` and returns the warnings `IMMYGO_DEBUG` would print: a stateful widget recreated every frame, or a `State` changed on every frame. `ui.Layout` gives sizes to check. No display or GPU is needed, so the tests run in CI and in a coding agent's sandbox. See [Testing](docs/testing.md).
 - **Small and self-contained.** One native binary of about 13 MB, no runtime to install, first frame in under 100 ms. Runs on Linux, macOS, Windows and in the browser (WebAssembly).
 
 Build times were measured on a 4-core cloud VM; the other figures come from the [benchmark](docs/performance.md) below.
@@ -95,7 +96,9 @@ immygo docs              # the skill; also: immygo docs api | recipes | pitfalls
 ```
 
 `immygo new myapp` writes the same files into a new project, with a test
-that lays the view out without a window.
+that lays the view out without a window. An agent that runs `go test` sees
+the same warnings you would, without opening the app; see
+[Testing](docs/testing.md).
 
 The MCP server in `.mcp.json` runs through `go run`, so its first start
 downloads and builds ImmyGo. With the CLI installed, point it at the binary
@@ -105,8 +108,7 @@ instead:
 { "mcpServers": { "immygo": { "command": "immygo", "args": ["mcp"] } } }
 ```
 
-From the next release, the guide is also on the web for agents that read
-URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
+The guide is also on the web for agents that read URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
 
 ## ImmyGo and GPUI
 
@@ -191,12 +193,40 @@ cd examples/ui-showcase && go run .
 
 Apart from the GPUI comparison, the GIFs in this README are recorded offscreen by [`scripts/readme-gifs`](scripts/readme-gifs/main.go), which drives the views with scripted input; `go run ./scripts/readme-gifs` regenerates them (needs ffmpeg).
 
+## Built with ImmyGo
+
+ImmyGo can be used to build dashboards, apps and screens for devices.
+
+[Pingo](https://github.com/amken3d/Pingo), a pin selector for Raspberry Pi
+Pico boards with conflict detection and an AI assistant, is written with
+ImmyGo's `ui` package:
+
+<p align="center">
+  <img src="assets/pingo.webp" alt="Pingo: the Raspberry Pi Pico's pin header with each pin's functions, peripheral buttons, and an AI pin assistant" width="900">
+</p>
+
+In bmxos, a pick-and-place machine's macro editor is ImmyGo's node canvas:
+
+<table>
+  <tr>
+    <td width="58%"><img src="assets/bmxos/macro-editor.webp" alt="The pick-and-place machine's macro editor: a palette of machine nodes, and a macro that homes only if needed, asks whether the board is clear, then runs the job-start block"></td>
+    <td width="42%"><img src="assets/bmxos/panel-vision.webp" alt="The machine's touch panel: the top camera on a board, a fiducial picked, and its offset in millimetres"></td>
+  </tr>
+  <tr>
+    <td align="center">The macro editor: ImmyGo's node canvas, in the browser as WebAssembly</td>
+    <td align="center">A touch panel, drawn with Gio (the toolkit under ImmyGo), not ImmyGo widgets</td>
+  </tr>
+</table>
+
+The bmxos screens are rendered in software from the shipping code, with sample data.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md)
 - [Widgets](docs/widgets.md)
 - [Layouts](docs/layouts.md)
 - [Theming](docs/theming.md)
+- [Testing](docs/testing.md)
 - [Node canvas](docs/canvas.md)
 - [AI integration](docs/ai.md)
 - [Performance and the GPUI comparison](docs/performance.md)
