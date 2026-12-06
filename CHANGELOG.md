@@ -14,6 +14,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   code anyway. *Migration:* to have a model write a new app, use
   `immygo new myapp --ai "..."`, which works as before; in Go code, use
   `ai.GenerateCode`.
+- **`ui.GridAuto` is now the function its documentation shows.**
+  `ui.Grid(...).Rows(ui.GridStar(1), ui.GridAuto())` did not compile:
+  `ui.GridAuto` was the `layout.GridAuto` size-mode constant, which no `ui`
+  call accepts. It is now `layout.GridAutoLength`, which returns an
+  auto-sized `GridLength`. *Migration:* code that used `ui.GridAuto` as a
+  `layout.GridSizeMode` value should use `layout.GridAuto`.
 
 ### Added
 
@@ -23,6 +29,9 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   official MCP Registry as `io.github.amken3d/immygo`, so MCP clients
   and directories can find it. Run it with
   `docker run -i --rm ghcr.io/amken3d/immygo:<version>`.
+- `ui/gallery_test.go` lays out every `ui` view in light and dark themes and
+  in a small and a large window, checks sizes, overlays and blank views,
+  and runs `ui.CheckView` on each.
 
 ### Changed
 

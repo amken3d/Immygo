@@ -7,7 +7,7 @@ import (
 	"gioui.org/unit"
 )
 
-// GridLength specifies a row/column size. Use GridAuto(), GridStar(n), or GridFixed(dp).
+// GridLength specifies a row/column size. Use GridAutoLength(), GridStar(n), or GridFixed(dp).
 type GridLength struct {
 	Mode  GridSizeMode
 	Value float32 // Star weight or fixed Dp value
@@ -25,7 +25,7 @@ const (
 	GridFixedMode
 )
 
-// GridAuto returns an auto-sized grid length.
+// GridAutoLength returns an auto-sized grid length.
 func GridAutoLength() GridLength { return GridLength{Mode: GridAuto} }
 
 // GridStar returns a star-weighted grid length (proportional).

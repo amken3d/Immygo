@@ -13,7 +13,7 @@ import (
 // Re-export grid sizing helpers.
 var (
 	// GridAuto sizes a row/column to fit its content.
-	GridAuto = immylayout.GridAuto
+	GridAuto = immylayout.GridAutoLength
 	// GridStar sizes a row/column proportionally.
 	GridStar = immylayout.GridStar
 	// GridFixed sizes a row/column to a fixed dp value.
