@@ -91,7 +91,8 @@ Both hold the display's refresh rate with no dropped frames. ImmyGo starts faste
 Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs; the build row is the range over three builds in a fresh directory, with uncontrolled caches. Reproduce it with [`benchmarks/uibench`](benchmarks/uibench/); conditions, caveats and how the build time was measured are in [docs/performance.md](docs/performance.md).
 
 <p align="center">
-  <img src="assets/live-data.gif" alt="An ImmyGo dashboard: four live traces above a 100,000-row data grid that is scrolled with the mouse wheel and jumped to row 50,000, the end and the top" width="640">
+  <img src="assets/uibench-side-by-side.gif" alt="The benchmark app in ImmyGo (left) and GPUI (right), running the same scripted scenes: a dashboard of eight live traces, a scrolling data grid, 1,200 cells changing every frame, and an idle screen" width="800">
+  <br><sub>Left: ImmyGo (Go). Right: GPUI (Rust). Each app recorded on its own; 3 seconds of each scene, at real speed. Recorded by <a href="benchmarks/uibench/record.sh"><code>benchmarks/uibench/record.sh</code></a>.</sub>
 </p>
 
 ## What you get
@@ -144,7 +145,11 @@ cd examples/ui-showcase && go run .
 | `examples/live-data` | Four live traces over a 100,000-row grid |
 | `examples/hello`, `examples/dashboard` | The lower-level API |
 
-The GIFs in this README are recorded offscreen by [`scripts/readme-gifs`](scripts/readme-gifs/main.go), which drives the views with scripted input; `go run ./scripts/readme-gifs` regenerates them (needs ffmpeg).
+<p align="center">
+  <img src="assets/live-data.gif" alt="examples/live-data: four live traces above a 100,000-row data grid that is scrolled with the mouse wheel and jumped to row 50,000, the end and the top" width="640">
+</p>
+
+Apart from the GPUI comparison, the GIFs in this README are recorded offscreen by [`scripts/readme-gifs`](scripts/readme-gifs/main.go), which drives the views with scripted input; `go run ./scripts/readme-gifs` regenerates them (needs ffmpeg).
 
 ## Documentation
 
