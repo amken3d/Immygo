@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"runtime"
 
 	"github.com/amken3d/immygo/ui"
 	"github.com/amken3d/immygo/widget"
@@ -153,43 +154,54 @@ func Main() {
 		editorOpen.Set(false)
 	})
 
+	// storageStatus reports the last Save or Load under their buttons.
+	storageStatus := ui.NewState("")
+
 	saveBtn := ui.Button("Save").Outline().OnClick(func() {
 		data, err := widget.MarshalGraph(graph)
 		if err != nil {
 			log.Printf("save: %v", err)
+			storageStatus.Set("save: " + err.Error())
 			return
 		}
 		if err := os.WriteFile(savePath, data, 0o644); err != nil {
 			log.Printf("save: %v", err)
+			storageStatus.Set(storageMessage("save", err, runtime.GOOS))
 			return
 		}
-		log.Printf("saved %d nodes / %d edges to %s", len(graph.Nodes), len(graph.Edges), savePath)
+		msg := fmt.Sprintf("saved %d nodes / %d edges to %s", len(graph.Nodes), len(graph.Edges), savePath)
+		log.Print(msg)
+		storageStatus.Set(msg)
 	})
 
 	loadBtn := ui.Button("Load").Outline().OnClick(func() {
 		data, err := os.ReadFile(savePath)
 		if err != nil {
 			log.Printf("load: %v", err)
+			storageStatus.Set(storageMessage("load", err, runtime.GOOS))
 			return
 		}
 		loaded, missing, err := widget.UnmarshalGraph(data, catalog)
 		if err != nil {
 			log.Printf("load: %v", err)
+			storageStatus.Set("load: " + err.Error())
 			return
 		}
 		graph.Nodes = loaded.Nodes
 		graph.Edges = loaded.Edges
 		canvas.Reset()
+		msg := fmt.Sprintf("loaded %d nodes / %d edges from %s", len(graph.Nodes), len(graph.Edges), savePath)
 		if len(missing) > 0 {
-			log.Printf("loaded — skipped unregistered types: %v", missing)
-		} else {
-			log.Printf("loaded %d nodes / %d edges from %s", len(graph.Nodes), len(graph.Edges), savePath)
+			msg = fmt.Sprintf("loaded — skipped unregistered types: %v", missing)
 		}
+		log.Print(msg)
+		storageStatus.Set(msg)
 	})
 
 	ui.Run("ImmyGo Node Canvas", func() ui.View {
 		sidebar := ui.VStack(
 			ui.HStack(saveBtn, loadBtn).Spacing(ui.SpaceSm),
+			ui.Text(storageStatus.Get()).Small(),
 			editBtn,
 			ui.Divider(),
 			palette,
