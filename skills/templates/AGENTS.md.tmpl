@@ -1,0 +1,35 @@
+# Agent guide
+
+This is a Go GUI app built with [ImmyGo](https://github.com/amken3d/immygo)
+v{{.Version}}, a declarative UI framework on [Gio](https://gioui.org). It
+runs on Linux, macOS, Windows and in the browser (WebAssembly).
+
+## Run and test
+
+```bash
+go run .                      # open the app
+IMMYGO_DEBUG=1 go run .       # fix every [IMMYGO_DEBUG] WARNING it prints
+IMMYGO_FRAMESTATS=1 go run .  # frames per second: an idle window prints 0
+go vet ./... && go test ./...
+GOOS=js GOARCH=wasm go build -o app.wasm .
+```
+
+On Linux, Gio needs: `sudo apt-get install -y libwayland-dev libx11-dev
+libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev
+libffi-dev libxcursor-dev libvulkan-dev`.
+
+Keep a test that passes `New()`'s view to `ui.CheckView` and expects no
+warnings; it needs no window or GPU.
+
+## Rules
+
+{{.Rules}}
+
+## Reference
+
+- `immygo docs` prints the full ImmyGo skill; `immygo docs api`, `recipes`
+  and `pitfalls` print its references. Install the CLI with
+  `go install github.com/amken3d/immygo/cmd/immygo@v{{.Version}}`.
+- `.mcp.json` starts the ImmyGo MCP server (widget catalogue, docs search).
+- `go doc github.com/amken3d/immygo/ui <Name>` for any function or type.
+- https://immygo.app/llms-full.txt has everything in one file.

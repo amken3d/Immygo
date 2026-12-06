@@ -1,0 +1,37 @@
+package main
+
+import (
+	"image"
+	"testing"
+	"time"
+
+	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/unit"
+
+	"github.com/amken3d/immygo/ui"
+)
+
+// The view builds without IMMYGO_DEBUG warnings: no stateful widget made
+// inside the build function, no State changed while building.
+func TestNoDebugWarnings(t *testing.T) {
+	build, themeRef := New()
+	if w := ui.CheckView(themeRef.Get(), image.Pt(800, 600), 0, build); len(w) > 0 {
+		t.Fatal(w)
+	}
+}
+
+// The view lays out offscreen, with no window or GPU, and fills the window.
+func TestLayoutFillsWindow(t *testing.T) {
+	build, themeRef := New()
+	var ops op.Ops
+	gtx := layout.Context{
+		Ops:         &ops,
+		Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
+		Constraints: layout.Exact(image.Pt(800, 600)),
+		Now:         time.Now(),
+	}
+	if d := ui.Layout(gtx, themeRef.Get(), build()); d.Size != image.Pt(800, 600) {
+		t.Fatalf("size = %v, want 800x600", d.Size)
+	}
+}

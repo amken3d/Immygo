@@ -1,0 +1,40 @@
+package main
+
+import (
+	"fmt"
+
+	"github.com/amken3d/immygo/theme"
+	"github.com/amken3d/immygo/ui"
+)
+
+// New returns the app's build function and its theme. Widgets that keep
+// state (the text field) and the app's State are made here, once; the
+// build function only reads them. main_test.go lays the view out without a
+// window.
+func New() (build func() ui.View, themeRef *ui.ThemeRefValue) {
+	themeRef = ui.NewThemeRef(theme.FluentLight())
+	name := ui.Input().Placeholder("Your name")
+	clicks := ui.NewState(0)
+
+	build = func() ui.View {
+		greeting := "Hello!"
+		if n := name.Value(); n != "" {
+			greeting = "Hello, " + n + "!"
+		}
+		return ui.Centered(ui.Card(ui.VStack(
+			ui.Text({{printf "%q" .Title}}).Title(),
+			ui.Text(greeting),
+			name,
+			ui.HStack(
+				ui.Button("Click me").OnClick(func() { clicks.Update(func(n int) int { return n + 1 }) }),
+				ui.Text(fmt.Sprintf("Clicked %d times", clicks.Get())),
+			).Spacing(ui.SpaceMd).Center(),
+		).Spacing(ui.SpaceMd).Padding(ui.SpaceLg)))
+	}
+	return build, themeRef
+}
+
+func main() {
+	build, themeRef := New()
+	ui.Run({{printf "%q" .Name}}, build, ui.WithThemeRef(themeRef), ui.Size(800, 600))
+}
