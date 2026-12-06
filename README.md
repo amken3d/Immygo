@@ -196,9 +196,7 @@ Apart from the GPUI comparison, the GIFs in this README are recorded offscreen b
 
 ## Built with ImmyGo
 
-bmxos runs machines on bare-metal Go, with no Linux underneath: a
-pick-and-place machine and a 3D printer. Their macros are node graphs,
-edited in the browser on ImmyGo's node canvas and run on the machine.
+ImmyGo can be used to build dashboards, apps and screens for devices.
 
 <table>
   <tr>
