@@ -7,7 +7,7 @@
 
 # ImmyGo
 
-**GPU-rendered desktop UI for Go. Declarative code, builds in seconds, one small binary.**
+**A lightweight alternative to Electron and Tauri: GPU-rendered desktop apps in one small native binary with no browser inside, and the same app on the web as WebAssembly. Written in Go.**
 
 ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes.
 

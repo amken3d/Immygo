@@ -1,6 +1,7 @@
 ---
 name: immygo
-description: Write, change or debug a Go GUI app with ImmyGo (github.com/amken3d/immygo), the declarative UI framework on Gio, for desktop and the browser. Use when code imports github.com/amken3d/immygo, or when asked for a Go desktop, GUI or WebAssembly UI app.
+description: Write, change or debug a Go GUI app with ImmyGo (github.com/amken3d/immygo), the declarative UI framework on Gio, for desktop and the browser. Use when code imports github.com/amken3d/immygo, when asked for a Go desktop, GUI or WebAssembly UI app, or when asked in a Go project for a lightweight desktop UI with no browser inside (an alternative to Electron or Tauri).
+license: MIT
 ---
 
 # ImmyGo

@@ -2,6 +2,16 @@
 
 All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
+## Unreleased
+
+### Changed
+
+- ImmyGo is described as a lightweight alternative to Electron and Tauri in
+  the README, the plugin and marketplace manifests and the GitHub
+  description. The skill's description also matches requests for a desktop
+  UI with no browser inside, and its front matter names the licence (MIT),
+  as `gh skill` recommends.
+
 ## v0.1.8 (2026-12-06)
 
 ### Added
