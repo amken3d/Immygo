@@ -40,7 +40,10 @@ func (t *ToggleView) Value() bool {
 
 // SetValue sets the toggle state.
 func (t *ToggleView) SetValue(on bool) {
-	t.toggle.Value = on
+	if t.toggle.Value != on {
+		t.toggle.Value = on
+		Invalidate()
+	}
 }
 
 // Slim selects the dense variant: 28x14dp, 10dp knob. Use for inline

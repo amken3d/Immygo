@@ -108,7 +108,8 @@ You should see a centered window with a title, subtitle, button, and counter —
 ### What's Happening?
 
 - `ui.Run()` creates a window and starts the event loop
-- The build function is called every frame to produce the view tree
+- The build function is called for every frame drawn, to produce the view tree
+- A frame is drawn only when something changes (see [Redraw on demand](#redraw-on-demand))
 - `ui.NewState(0)` creates reactive state that triggers re-renders
 - `ui.VStack()` lays out children vertically with spacing
 - `ui.Centered()` centers the stack in the window
@@ -192,7 +193,45 @@ fmt.Println(name.Get())          // read
 name.Update(func(s string) string { return s + "!" }) // atomic update
 ```
 
-State changes are visible on the next frame because `ui.Run()` continuously re-calls your build function.
+State changes are visible on the next frame: `Set` and `Update` ask `ui.Run()` for a redraw.
+
+#### Redraw on demand
+
+`ui.Run()` draws a frame only when something changes — user input, a widget animation, `State.Set` / `State.Update`, `ThemeRefValue.Set`, or an explicit `ui.Invalidate()`. An idle window draws nothing and uses no CPU.
+
+What this means for your code:
+
+- **Event handlers just work.** Anything changed inside `OnClick`, `OnChange`, `OnTap`, `OnSelect`, … is picked up, including plain variables.
+- **Background work hands its results over.** A goroutine or timer that changes what the build function reads should use `State`, or pass the change to `ui.Post`. `Post` runs a function on the UI goroutine at the start of the next frame and redraws, so the build function never reads half-written data. It is safe from any goroutine.
+
+```go
+go func() {
+    r := loadRows()
+    ui.Post(func() { rows = r }) // plain variable read by the build function
+}()
+```
+
+- **Views and widgets belong to the UI goroutine.** Their methods (`SetValue`, `ScrollToRow`, `Show`, `Push`, …) are safe in event handlers and the build function. From a goroutine, call them inside `ui.Post`:
+
+```go
+go func() {
+    for line := range lines {
+        ui.Post(func() {
+            logLines = append(logLines, line)
+            grid.ScrollToRow(len(logLines) - 1)
+        })
+    }
+}()
+```
+
+- **Don't change `State` inside the build function.** Each change asks for another frame, so the window never goes idle. Run with `IMMYGO_DEBUG=1` and ImmyGo warns when the build function changes a `State` frame after frame.
+- **Per-frame animation needs to keep asking.** If your build function advances an animation itself (a clock, a simulation step), call `ui.Invalidate()` from it for as long as the animation runs, or opt out:
+
+```go
+ui.Run("App", build, ui.ContinuousRedraw()) // draw on every display refresh
+```
+
+To see how many frames your app draws, run it with `IMMYGO_FRAMESTATS=1`; it prints `frames/s` to stderr once a second. An idle app should print `0`.
 
 ### 3. Widget State Persistence
 
@@ -322,9 +361,22 @@ IMMYGO_DEBUG=1 go run ./myapp/
 
 See the [AI Integration Guide](ai.md) for full details on all AI developer features.
 
+## Running in the browser (Wasm)
+
+ImmyGo apps run in the browser through Gio's WebAssembly target. A helper script bundles the showcase as a static site:
+
+```bash
+scripts/build-wasm-showcase.sh                   # → ./website-wasm/
+scripts/build-wasm-showcase.sh public/demo       # custom output directory
+cd website-wasm && python3 -m http.server 8000   # serve locally
+```
+
+The output directory holds `index.html`, `showcase.wasm` and `wasm_exec.js`; put it on any static host. The bundle is about 20 MB raw and 5 MB gzipped. The local-LLM provider (Yzma) is left out of browser builds because it needs CGO; everything else, including the node canvas, works.
+
 ## Next Steps
 
 - [Widgets Reference](widgets.md) — All controls with declarative and lower-level examples
 - [Layouts Guide](layouts.md) — Composition patterns for both API levels
 - [Theming Guide](theming.md) — Customizing colors, typography, runtime theme switching
 - [AI Integration](ai.md) — AI capabilities, MCP server, dev tools, prototyping, and debugging
+- [Performance](performance.md) — How ImmyGo renders, the GPUI comparison, and how to keep an app fast

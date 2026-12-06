@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"image/color"
+	"sync"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -47,7 +48,7 @@ func (v *vstackView) End() *vstackView { v.alignment = layout.End; return v }
 func (v *vstackView) Padding(dp unit.Dp) *Styled              { return Style(v).Padding(dp) }
 func (v *vstackView) PaddingXY(h, v2 unit.Dp) *Styled         { return Style(v).PaddingXY(h, v2) }
 func (v *vstackView) Background(c color.NRGBA) *Styled        { return Style(v).Background(c) }
-func (v *vstackView) OnTap(fn func()) *Styled                 { return Style(v).OnTap(fn) }
+func (v *vstackView) OnTap(fn func()) *Styled                 { return Style(v).onTap(fn, tapCallSite(2)) }
 func (v *vstackView) Width(dp unit.Dp) *Styled                { return Style(v).Width(dp) }
 func (v *vstackView) Height(dp unit.Dp) *Styled               { return Style(v).Height(dp) }
 func (v *vstackView) Rounded(r unit.Dp) *Styled               { return Style(v).Rounded(r) }
@@ -93,7 +94,7 @@ func (h *hstackView) End() *hstackView { h.alignment = layout.End; return h }
 func (h *hstackView) Padding(dp unit.Dp) *Styled              { return Style(h).Padding(dp) }
 func (h *hstackView) PaddingXY(hh, v unit.Dp) *Styled         { return Style(h).PaddingXY(hh, v) }
 func (h *hstackView) Background(c color.NRGBA) *Styled        { return Style(h).Background(c) }
-func (h *hstackView) OnTap(fn func()) *Styled                 { return Style(h).OnTap(fn) }
+func (h *hstackView) OnTap(fn func()) *Styled                 { return Style(h).onTap(fn, tapCallSite(2)) }
 func (h *hstackView) Width(dp unit.Dp) *Styled                { return Style(h).Width(dp) }
 func (h *hstackView) Height(dp unit.Dp) *Styled               { return Style(h).Height(dp) }
 func (h *hstackView) Rounded(r unit.Dp) *Styled               { return Style(h).Rounded(r) }
@@ -240,15 +241,15 @@ func (d *dividerView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing unit.Dp, alignment layout.Alignment, axis layout.Axis) layout.Dimensions {
 	space := gtx.Dp(spacing)
 
-	type measured struct {
-		dims   layout.Dimensions
-		call   op.CallOp
-		flex   bool    // plain Spacer() — equal share
-		weight float32 // Flex(weight, child) — weighted share
-		child  View    // deferred layout for weighted flex children
+	// Per-child scratch space comes from a pool: a stack is laid out every
+	// frame and the slice is sizeable (one entry per child).
+	bufp := stackItemPool.Get().(*[]stackItem)
+	items := *bufp
+	if cap(items) < len(children) {
+		items = make([]stackItem, len(children))
+	} else {
+		items = items[:len(children)]
 	}
-
-	items := make([]measured, len(children))
 	totalFixed := 0
 	flexCount := 0
 	totalWeight := float32(0)
@@ -307,11 +308,18 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 	for i := range items {
 		if items[i].weight > 0 && items[i].child != nil {
 			share := int(float32(remaining) * items[i].weight / (totalWeight + float32(flexCount)))
+			// A flex child is given exactly its share along the stack's
+			// axis (minimum and maximum), so it fills the share instead of
+			// shrinking to its content. Otherwise siblings with equal
+			// weights end up with different widths, and a card whose text
+			// changes resizes every frame.
 			cgtx := gtx
 			cgtx.Constraints.Min = image.Point{}
 			if axis == layout.Vertical {
+				cgtx.Constraints.Min.Y = share
 				cgtx.Constraints.Max.Y = share
 			} else {
+				cgtx.Constraints.Min.X = share
 				cgtx.Constraints.Max.X = share
 			}
 			macro := op.Record(gtx.Ops)
@@ -333,6 +341,21 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 		flexSpace = int(float32(remaining) * 1 / (totalWeight + float32(flexCount)))
 	}
 
+	// The stack is as wide (VStack) or tall (HStack) as its widest child,
+	// and at least its minimum constraint; Center and End place narrower
+	// children within that.
+	cross := 0
+	if axis == layout.Vertical {
+		cross = gtx.Constraints.Min.X
+	} else {
+		cross = gtx.Constraints.Min.Y
+	}
+	for _, item := range items {
+		if !item.flex {
+			cross = max(cross, crossSize(item.dims.Size, axis))
+		}
+	}
+
 	var cursor int
 	var totalSize image.Point
 
@@ -349,11 +372,18 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 				dims = layout.Dimensions{Size: image.Pt(flexSpace, 0)}
 			}
 		} else {
+			at := 0
+			switch alignment {
+			case layout.Middle:
+				at = (cross - crossSize(item.dims.Size, axis)) / 2
+			case layout.End:
+				at = cross - crossSize(item.dims.Size, axis)
+			}
 			var off op.TransformStack
 			if axis == layout.Vertical {
-				off = op.Offset(image.Pt(0, cursor)).Push(gtx.Ops)
+				off = op.Offset(image.Pt(at, cursor)).Push(gtx.Ops)
 			} else {
-				off = op.Offset(image.Pt(cursor, 0)).Push(gtx.Ops)
+				off = op.Offset(image.Pt(cursor, at)).Push(gtx.Ops)
 			}
 			item.call.Add(gtx.Ops)
 			off.Pop()
@@ -375,9 +405,34 @@ func stackLayout(gtx layout.Context, th *theme.Theme, children []View, spacing u
 
 	if axis == layout.Vertical {
 		totalSize.Y = cursor
+		totalSize.X = max(totalSize.X, cross)
 	} else {
 		totalSize.X = cursor
+		totalSize.Y = max(totalSize.Y, cross)
 	}
+
+	clear(items) // drop references to child views and ops before pooling
+	*bufp = items[:0]
+	stackItemPool.Put(bufp)
 
 	return layout.Dimensions{Size: totalSize}
 }
+
+// crossSize is size's extent across a stack laid out along axis.
+func crossSize(size image.Point, axis layout.Axis) int {
+	if axis == layout.Vertical {
+		return size.X
+	}
+	return size.Y
+}
+
+// stackItem is stackLayout's per-child record.
+type stackItem struct {
+	dims   layout.Dimensions
+	call   op.CallOp
+	flex   bool    // plain Spacer() — equal share
+	weight float32 // Flex(weight, child) — weighted share
+	child  View    // deferred layout for weighted flex children
+}
+
+var stackItemPool = sync.Pool{New: func() any { return new([]stackItem) }}

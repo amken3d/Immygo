@@ -80,6 +80,9 @@ func (p *PrototypeView) layout(gtx layout.Context, th *theme.Theme) layout.Dimen
 }
 
 func (p *PrototypeView) generate() {
+	// Draw the generated view (or the error) as soon as it is ready.
+	defer Invalidate()
+
 	ctx := context.Background()
 
 	prompt := fmt.Sprintf(`Generate a JSON widget tree for the following UI description:

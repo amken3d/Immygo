@@ -157,7 +157,12 @@ func (a *Animator) Current() (StyleProps, bool) {
 }
 
 // Active returns whether the animator is currently transitioning.
+// It turns false once the duration has elapsed, whether or not Current
+// was called, so "invalidate while Active" loops always terminate.
 func (a *Animator) Active() bool {
+	if a.active && time.Since(a.start) >= a.Duration {
+		a.active = false
+	}
 	return a.active
 }
 
@@ -212,8 +217,14 @@ func (fa *FloatAnimator) Value() float32 {
 	return fa.current
 }
 
-// Active returns whether the animation is in progress.
+// Active returns whether the animation is in progress. It turns false
+// once the duration has elapsed, whether or not Value was called, so
+// "invalidate while Active" loops always terminate.
 func (fa *FloatAnimator) Active() bool {
+	if fa.active && time.Since(fa.start) >= fa.Duration {
+		fa.active = false
+		fa.current = fa.to
+	}
 	return fa.active
 }
 
@@ -263,8 +274,13 @@ func (ca *ColorAnimator) Value() color.NRGBA {
 	return lerpColor(ca.from, ca.to, t)
 }
 
-// Active returns whether the animation is in progress.
+// Active returns whether the animation is in progress. It turns false
+// once the duration has elapsed, whether or not Value was called, so
+// "invalidate while Active" loops always terminate.
 func (ca *ColorAnimator) Active() bool {
+	if ca.active && time.Since(ca.start) >= ca.Duration {
+		ca.active = false
+	}
 	return ca.active
 }
 

@@ -101,9 +101,14 @@ type Canvas struct {
 	// types are rejected during wire creation.
 	Catalog *Catalog
 
-	// Viewport
+	// Viewport. PanX/PanY are in screen pixels. World coordinates (node
+	// positions, grid size) are in dp, so a graph looks the same on
+	// standard- and high-density displays.
 	PanX, PanY float32
 	Zoom       float32 // 1.0 = identity; clamped to [zoomMin, zoomMax]
+
+	// pxPerDp is the display scale seen at the last layout.
+	pxPerDp float32
 
 	// Snap settings. When SnapToGrid is true, node positions during
 	// drag are quantized to GridSize world units and a faint grid
@@ -249,6 +254,19 @@ func (c *Canvas) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	}
 	size := gtx.Constraints.Max
 
+	// Everything below works in world units, which are dp. The display's
+	// scale is folded into the world transform (see worldScale), and
+	// sizes are computed with a metric of one unit per dp, so nodes,
+	// ports, wires and the widgets inside nodes are laid out in the same
+	// units as node positions. Without this, node sizes grew with the
+	// display scale while their positions did not, and nodes overlapped
+	// on high-density displays.
+	c.pxPerDp = gtx.Metric.PxPerDp
+	if c.pxPerDp <= 0 {
+		c.pxPerDp = 1
+	}
+	gtx.Metric = unit.Metric{PxPerDp: 1, PxPerSp: gtx.Metric.PxPerSp / c.pxPerDp}
+
 	// Process viewport events BEFORE drawing so this frame uses the latest
 	// pan/zoom values.
 	c.handleViewportEvents(gtx)
@@ -274,8 +292,9 @@ func (c *Canvas) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 
 	if c.Graph != nil {
 		// World-space drawing happens inside an affine transform:
-		//   screen = world * zoom + pan
-		trans := f32.Affine2D{}.Scale(f32.Pt(0, 0), f32.Pt(c.Zoom, c.Zoom)).Offset(f32.Pt(c.PanX, c.PanY))
+		//   screen = world * zoom * pxPerDp + pan
+		ws := c.worldScale()
+		trans := f32.Affine2D{}.Scale(f32.Pt(0, 0), f32.Pt(ws, ws)).Offset(f32.Pt(c.PanX, c.PanY))
 		stack := op.Affine(trans).Push(gtx.Ops)
 
 		// Grid overlay (under everything, in world coords).
@@ -415,6 +434,9 @@ func (c *Canvas) handleViewportEvents(gtx layout.Context) {
 			if e.State != key.Press {
 				continue
 			}
+			// Deleting can run app callbacks that change what is drawn
+			// elsewhere in the window; draw it.
+			gtx.Execute(op.InvalidateCmd{})
 			switch e.Name {
 			case key.NameDeleteForward, key.NameDeleteBackward:
 				c.deleteSelected()
@@ -453,11 +475,11 @@ func (c *Canvas) handleViewportEvents(gtx layout.Context) {
 			if newZoom == c.Zoom {
 				continue
 			}
-			worldX := (pe.Position.X - c.PanX) / c.Zoom
-			worldY := (pe.Position.Y - c.PanY) / c.Zoom
+			worldX, worldY := c.screenToWorld(pe.Position)
 			c.Zoom = newZoom
-			c.PanX = pe.Position.X - worldX*newZoom
-			c.PanY = pe.Position.Y - worldY*newZoom
+			ws := c.worldScale()
+			c.PanX = pe.Position.X - worldX*ws
+			c.PanY = pe.Position.Y - worldY*ws
 
 		case pointer.Press:
 			gtx.Execute(key.FocusCmd{Tag: &c.tag})
@@ -671,9 +693,20 @@ func (c *Canvas) deleteSelected() {
 	}
 }
 
-// screenToWorld inverts the affine: world = (screen - pan) / zoom.
+// worldScale is the number of screen pixels per world unit: the user's
+// zoom times the display's pixels per dp.
+func (c *Canvas) worldScale() float32 {
+	s := c.pxPerDp
+	if s <= 0 {
+		s = 1
+	}
+	return nonZeroZoom(c.Zoom) * s
+}
+
+// screenToWorld inverts the affine: world = (screen - pan) / worldScale.
 func (c *Canvas) screenToWorld(p f32.Point) (float32, float32) {
-	return (p.X - c.PanX) / c.Zoom, (p.Y - c.PanY) / c.Zoom
+	ws := c.worldScale()
+	return (p.X - c.PanX) / ws, (p.Y - c.PanY) / ws
 }
 
 // clampNodeToViewport keeps a node entirely inside the canvas's current
@@ -701,12 +734,13 @@ func (c *Canvas) clampNodeToViewport(gtx layout.Context, n *Node, size image.Poi
 	w := float32(gtx.Dp(canvasNodeWidth))
 	h := float32(canvasNodeHeight(gtx, n))
 
-	// World-space viewport: top-left = (-PanX/Zoom, -PanY/Zoom),
-	// extents = (size.X/Zoom, size.Y/Zoom).
-	minX := -c.PanX / c.Zoom
-	minY := -c.PanY / c.Zoom
-	maxX := minX + float32(size.X)/c.Zoom
-	maxY := minY + float32(size.Y)/c.Zoom
+	// World-space viewport: top-left = -Pan/worldScale, extents =
+	// size/worldScale.
+	ws := c.worldScale()
+	minX := -c.PanX / ws
+	minY := -c.PanY / ws
+	maxX := minX + float32(size.X)/ws
+	maxY := minY + float32(size.Y)/ws
 
 	if w >= maxX-minX {
 		nx = minX
@@ -994,10 +1028,11 @@ func (c *Canvas) drawGrid(gtx layout.Context, th *theme.Theme, screenSize image.
 	z := nonZeroZoom(c.Zoom)
 
 	// Visible world rect.
-	minX := -c.PanX / z
-	minY := -c.PanY / z
-	maxX := (float32(screenSize.X) - c.PanX) / z
-	maxY := (float32(screenSize.Y) - c.PanY) / z
+	ws := c.worldScale()
+	minX := -c.PanX / ws
+	minY := -c.PanY / ws
+	maxX := (float32(screenSize.X) - c.PanX) / ws
+	maxY := (float32(screenSize.Y) - c.PanY) / ws
 
 	// Snap range to grid edges.
 	startX := float32(math.Floor(float64(minX/g))) * g

@@ -28,6 +28,25 @@ const (
 	TextFieldCompact
 )
 
+// DefaultTextFieldWidth is the width of a text field that is not given one
+// by its container; it matches the default dropdown width so the two line
+// up in a form. Set a width with a size constraint (ui: .Width(), or
+// ui.Flex to fill a row).
+const DefaultTextFieldWidth unit.Dp = 200
+
+// textFieldWidth is the width, in pixels, of a field laid out with
+// constraints c. A single-line field takes defaultW, but never less than
+// the caller's minimum (so MinWidth only widens it, and an exact width or
+// a flex share is used as given) and never more than the space available.
+// A multi-line field is a block of text and takes all the width on offer,
+// unless that is unbounded (inside a horizontal scroll).
+func textFieldWidth(c layout.Constraints, defaultW int, singleLine bool) int {
+	if !singleLine && c.Max.X < 1<<16 {
+		return c.Max.X
+	}
+	return max(c.Min.X, min(defaultW, c.Max.X))
+}
+
 // TextField is a styled text input with placeholder, border, and focus states.
 // Features an animated focus glow ring and bottom accent line.
 type TextField struct {
@@ -126,6 +145,7 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 		}
 		if _, isSubmit := ev.(giowidget.SubmitEvent); isSubmit && t.OnSubmit != nil {
 			t.OnSubmit(t.Editor.Text())
+			gtx.Execute(op.InvalidateCmd{})
 		}
 	}
 	// Track focus via key.FocusEvent from the event queue
@@ -139,6 +159,12 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 		}
 	}
 	focused := t.focused
+
+	// Decide the field's width up front so it stays put. Left to the
+	// editor, a field is as wide as its placeholder and then grows with
+	// every character typed. Text longer than the field scrolls.
+	fieldW := textFieldWidth(gtx.Constraints, gtx.Dp(DefaultTextFieldWidth), t.Editor.SingleLine)
+
 	cornerR := t.CornerRadius
 	if cornerR == 0 {
 		if t.Variant == TextFieldCompact {
@@ -210,8 +236,14 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 		if t.Editor.SingleLine {
 			maxlines = 1
 		}
+		// Measure the hint at the width it is drawn in, the field's
+		// inside, so a long placeholder is truncated (single line) or
+		// wrapped instead of running past the border.
+		hgtx := gtx
+		hgtx.Constraints.Min.X = 0
+		hgtx.Constraints.Max.X = max(fieldW-2*gtx.Dp(pad), 0)
 		lbl := giowidget.Label{MaxLines: maxlines}
-		hintDims = lbl.Layout(gtx, th.Shaper, th.DefaultFont, th.Typo.BodyMedium.Size, t.Placeholder, colorMaterial(gtx.Ops, placeholderColor))
+		hintDims = lbl.Layout(hgtx, th.Shaper, th.DefaultFont, th.Typo.BodyMedium.Size, t.Placeholder, colorMaterial(gtx.Ops, placeholderColor))
 	}
 	hintCall := hintMacro.Stop()
 
@@ -220,6 +252,8 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 	// then draws the background with those constraints, then replays the foreground on top.
 	// This avoids layout.Stack which can interfere with Editor event routing.
 	inputBox := func(gtx layout.Context) layout.Dimensions {
+		gtx.Constraints.Min.X = fieldW
+		gtx.Constraints.Max.X = fieldW
 		return layout.Background{}.Layout(gtx,
 			// Background: decorations (border, fill, glow)
 			func(gtx layout.Context) layout.Dimensions {
@@ -265,10 +299,8 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 					Right:  pad,
 				}
 				return inset.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					// Ensure hint text sets minimum size
-					if w := hintDims.Size.X; gtx.Constraints.Min.X < w {
-						gtx.Constraints.Min.X = w
-					}
+					// The hint sets the minimum height. Its width does not
+					// matter: the field's width is fixed above.
 					if h := hintDims.Size.Y; gtx.Constraints.Min.Y < h {
 						gtx.Constraints.Min.Y = h
 					}

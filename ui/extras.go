@@ -63,13 +63,13 @@ func (n *NavigatorView) Duration(d time.Duration) *NavigatorView {
 }
 
 // Push navigates to a named route.
-func (n *NavigatorView) Push(name string) { n.nav.Push(name) }
+func (n *NavigatorView) Push(name string) { n.nav.Push(name); Invalidate() }
 
 // Pop goes back one page.
-func (n *NavigatorView) Pop() { n.nav.Pop() }
+func (n *NavigatorView) Pop() { n.nav.Pop(); Invalidate() }
 
 // Replace replaces the current page without animation.
-func (n *NavigatorView) Replace(name string) { n.nav.Replace(name) }
+func (n *NavigatorView) Replace(name string) { n.nav.Replace(name); Invalidate() }
 
 // Current returns the current route name.
 func (n *NavigatorView) Current() string { return n.nav.Current() }
@@ -105,20 +105,21 @@ func SnackbarManager() *SnackbarView {
 }
 
 // Show displays an info message.
-func (s *SnackbarView) Show(msg string) { s.snackbar.Show(msg) }
+func (s *SnackbarView) Show(msg string) { s.snackbar.Show(msg); Invalidate() }
 
 // ShowSuccess displays a success message.
-func (s *SnackbarView) ShowSuccess(msg string) { s.snackbar.ShowSuccess(msg) }
+func (s *SnackbarView) ShowSuccess(msg string) { s.snackbar.ShowSuccess(msg); Invalidate() }
 
 // ShowError displays an error message.
-func (s *SnackbarView) ShowError(msg string) { s.snackbar.ShowError(msg) }
+func (s *SnackbarView) ShowError(msg string) { s.snackbar.ShowError(msg); Invalidate() }
 
 // ShowWarning displays a warning message.
-func (s *SnackbarView) ShowWarning(msg string) { s.snackbar.ShowWarning(msg) }
+func (s *SnackbarView) ShowWarning(msg string) { s.snackbar.ShowWarning(msg); Invalidate() }
 
 // ShowWithAction displays a message with an action button.
 func (s *SnackbarView) ShowWithAction(msg, action string, fn func()) {
 	s.snackbar.ShowWithAction(msg, action, fn)
+	Invalidate()
 }
 
 func (s *SnackbarView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
@@ -235,6 +236,33 @@ func (dg *DataGridView) Striped(b bool) *DataGridView {
 // SelectedRow returns the selected row index.
 func (dg *DataGridView) SelectedRow() int {
 	return dg.grid.SelectedRow
+}
+
+// ScrollToRow scrolls so that row i is the first visible row and requests
+// a redraw. Out-of-range values are clamped. Safe to call every frame: it
+// only requests a redraw when the position actually changes. From a
+// goroutine, call it inside Post.
+//
+//	grid.ScrollToRow(0)             // back to top
+//	grid.ScrollToRow(len(rows) - 1) // jump to the end
+func (dg *DataGridView) ScrollToRow(i int) {
+	before := dg.grid.ScrollPosition()
+	dg.grid.ScrollToRow(i)
+	if dg.grid.ScrollPosition() != before {
+		Invalidate()
+	}
+}
+
+// FirstVisibleRow returns the index of the first row in the viewport, as
+// of the last frame drawn.
+func (dg *DataGridView) FirstVisibleRow() int {
+	return dg.grid.FirstVisibleRow()
+}
+
+// VisibleRows returns the first row in the viewport and how many rows are
+// laid out in it, as of the last frame drawn.
+func (dg *DataGridView) VisibleRows() (first, count int) {
+	return dg.grid.VisibleRows()
 }
 
 // Empty sets a view to render below the header when there are no rows.
@@ -407,13 +435,23 @@ func (d *DrawerView) RightSide() *DrawerView {
 }
 
 // Open slides the drawer open.
-func (d *DrawerView) Open() { d.drawer.Open() }
+func (d *DrawerView) Open() {
+	if !d.drawer.IsOpen() {
+		d.drawer.Open()
+		Invalidate()
+	}
+}
 
 // Close slides the drawer closed.
-func (d *DrawerView) Close() { d.drawer.Close() }
+func (d *DrawerView) Close() {
+	if d.drawer.IsOpen() {
+		d.drawer.Close()
+		Invalidate()
+	}
+}
 
 // Toggle opens or closes.
-func (d *DrawerView) Toggle() { d.drawer.Toggle() }
+func (d *DrawerView) Toggle() { d.drawer.Toggle(); Invalidate() }
 
 // IsOpen returns whether the drawer is open.
 func (d *DrawerView) IsOpen() bool { return d.drawer.IsOpen() }

@@ -5,28 +5,6 @@
 // Single import: "github.com/amken3d/immygo/ui"
 package main
 
-import (
-	"fmt"
+import "github.com/amken3d/immygo/examples/ui-hello/hello"
 
-	"github.com/amken3d/immygo/ui"
-)
-
-func main() {
-	count := ui.NewState(0)
-
-	ui.Run("Hello ImmyGo", func() ui.View {
-		return ui.Centered(
-			ui.VStack(
-				ui.Text("Hello, ImmyGo!").Headline(),
-				ui.Text("Build beautiful Go UIs with ease."),
-				ui.Divider(),
-				ui.Button("Click Me!").OnClick(func() {
-					count.Update(func(n int) int { return n + 1 })
-					fmt.Printf("Clicked %d times\n", count.Get())
-				}),
-				ui.Text(fmt.Sprintf("Clicks: %d", count.Get())).Caption(),
-				ui.Progress(float32(count.Get()%11)/10.0),
-			).Spacing(16).Center(),
-		)
-	}, ui.Size(600, 400))
-}
+func main() { hello.Main() }

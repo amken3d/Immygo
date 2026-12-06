@@ -74,6 +74,12 @@ func (c *Card) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	}
 	radius := gtx.Dp(cornerR)
 	currentElev := c.Elevation
+	// The card is at least as large as its minimum constraints: a card
+	// given a fixed width, or a share of a row, fills it rather than
+	// drawing its surface only as wide as its content. (layout.Stack lays
+	// out Stacked children without a minimum, so it has to be applied to
+	// the content's size here for the surface below to pick it up.)
+	minSize := gtx.Constraints.Min
 
 	return layout.Stack{}.Layout(gtx,
 		// Shadow + background
@@ -94,11 +100,16 @@ func (c *Card) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 		// Content
 		layout.Stacked(func(gtx layout.Context) layout.Dimensions {
 			inset := layout.UniformInset(pad)
+			var dims layout.Dimensions
 			if c.child != nil {
-				return inset.Layout(gtx, c.child)
+				dims = inset.Layout(gtx, c.child)
+			} else {
+				padding := gtx.Dp(pad)
+				dims = layout.Dimensions{Size: image.Point{X: padding * 2, Y: padding * 2}}
 			}
-			padding := gtx.Dp(pad)
-			return layout.Dimensions{Size: image.Point{X: padding * 2, Y: padding * 2}}
+			dims.Size.X = max(dims.Size.X, minSize.X)
+			dims.Size.Y = max(dims.Size.Y, minSize.Y)
+			return dims
 		}),
 	)
 }

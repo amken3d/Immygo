@@ -148,17 +148,19 @@ type Theme struct {
 func FluentLight() *Theme {
 	return &Theme{
 		Palette: Palette{
-			Primary:          NRGBA(0x00, 0x78, 0xD4, 0xFF), // Windows blue
-			PrimaryLight:     NRGBA(0x47, 0xA0, 0xF0, 0xFF),
-			PrimaryDark:      NRGBA(0x00, 0x5A, 0x9E, 0xFF),
-			OnPrimary:        NRGBA(0xFF, 0xFF, 0xFF, 0xFF),
-			Secondary:        NRGBA(0x6B, 0x69, 0xD6, 0xFF),
-			OnSecondary:      NRGBA(0xFF, 0xFF, 0xFF, 0xFF),
-			Background:       NRGBA(0xF3, 0xF3, 0xF3, 0xFF),
-			Surface:          NRGBA(0xFF, 0xFF, 0xFF, 0xFF),
-			SurfaceVariant:   NRGBA(0xF9, 0xF9, 0xF9, 0xFF),
-			OnBackground:     NRGBA(0x00, 0x00, 0x00, 0xFF),
-			OnSurface:        NRGBA(0x00, 0x00, 0x00, 0xFF),
+			Primary:        NRGBA(0x00, 0x78, 0xD4, 0xFF), // Windows blue
+			PrimaryLight:   NRGBA(0x47, 0xA0, 0xF0, 0xFF),
+			PrimaryDark:    NRGBA(0x00, 0x5A, 0x9E, 0xFF),
+			OnPrimary:      NRGBA(0xFF, 0xFF, 0xFF, 0xFF),
+			Secondary:      NRGBA(0x6B, 0x69, 0xD6, 0xFF),
+			OnSecondary:    NRGBA(0xFF, 0xFF, 0xFF, 0xFF),
+			Background:     NRGBA(0xF3, 0xF3, 0xF3, 0xFF),
+			Surface:        NRGBA(0xFF, 0xFF, 0xFF, 0xFF),
+			SurfaceVariant: NRGBA(0xF9, 0xF9, 0xF9, 0xFF),
+			// Soft black rather than pure black: full-contrast ink makes
+			// greyscale-antialiased text look heavier than it is.
+			OnBackground:     NRGBA(0x1B, 0x1B, 0x1F, 0xFF),
+			OnSurface:        NRGBA(0x1B, 0x1B, 0x1F, 0xFF),
 			Error:            NRGBA(0xC4, 0x2B, 0x1C, 0xFF),
 			OnError:          NRGBA(0xFF, 0xFF, 0xFF, 0xFF),
 			Success:          NRGBA(0x0F, 0x7B, 0x0F, 0xFF),
@@ -324,22 +326,29 @@ func defaultTypography() Typography {
 	// typical DPI; this scale matches what previously had to be
 	// applied via WithFontScale(0.85) and feels like the right
 	// default for Fluent + sibling themes.
+	//
+	// Weights are deliberately light. Gio draws text as unhinted greyscale
+	// outlines, with no subpixel (LCD) antialiasing, so strokes come out
+	// softer and visually heavier than the same font in a toolkit that
+	// uses the system rasteriser. Regular body text with Medium titles
+	// reads cleaner on standard-density displays than the Medium/SemiBold
+	// ramp it replaces.
 	return Typography{
 		DisplayLarge:   TextStyle{Size: 48, Weight: giofont.Medium, LineHeight: 54},
 		DisplayMedium:  TextStyle{Size: 38, Weight: giofont.Medium, LineHeight: 44},
 		DisplaySmall:   TextStyle{Size: 31, Weight: giofont.Medium, LineHeight: 37},
-		HeadlineLarge:  TextStyle{Size: 27, Weight: giofont.Bold, LineHeight: 34},
-		HeadlineMedium: TextStyle{Size: 24, Weight: giofont.Bold, LineHeight: 31},
-		HeadlineSmall:  TextStyle{Size: 20, Weight: giofont.Bold, LineHeight: 27},
-		TitleLarge:     TextStyle{Size: 19, Weight: giofont.SemiBold, LineHeight: 24},
-		TitleMedium:    TextStyle{Size: 14, Weight: giofont.SemiBold, LineHeight: 20},
-		TitleSmall:     TextStyle{Size: 12, Weight: giofont.SemiBold, LineHeight: 17},
-		BodyLarge:      TextStyle{Size: 14, Weight: giofont.Medium, LineHeight: 20},
-		BodyMedium:     TextStyle{Size: 12, Weight: giofont.Medium, LineHeight: 17},
-		BodySmall:      TextStyle{Size: 10, Weight: giofont.Medium, LineHeight: 14},
-		LabelLarge:     TextStyle{Size: 12, Weight: giofont.SemiBold, LineHeight: 17},
-		LabelMedium:    TextStyle{Size: 10, Weight: giofont.SemiBold, LineHeight: 14},
-		LabelSmall:     TextStyle{Size: 9, Weight: giofont.SemiBold, LineHeight: 14},
+		HeadlineLarge:  TextStyle{Size: 27, Weight: giofont.SemiBold, LineHeight: 34},
+		HeadlineMedium: TextStyle{Size: 24, Weight: giofont.SemiBold, LineHeight: 31},
+		HeadlineSmall:  TextStyle{Size: 20, Weight: giofont.SemiBold, LineHeight: 27},
+		TitleLarge:     TextStyle{Size: 19, Weight: giofont.Medium, LineHeight: 24},
+		TitleMedium:    TextStyle{Size: 14, Weight: giofont.Medium, LineHeight: 20},
+		TitleSmall:     TextStyle{Size: 12, Weight: giofont.Medium, LineHeight: 17},
+		BodyLarge:      TextStyle{Size: 14, Weight: giofont.Normal, LineHeight: 20},
+		BodyMedium:     TextStyle{Size: 12, Weight: giofont.Normal, LineHeight: 17},
+		BodySmall:      TextStyle{Size: 10, Weight: giofont.Normal, LineHeight: 14},
+		LabelLarge:     TextStyle{Size: 12, Weight: giofont.Medium, LineHeight: 17},
+		LabelMedium:    TextStyle{Size: 10, Weight: giofont.Medium, LineHeight: 14},
+		LabelSmall:     TextStyle{Size: 9, Weight: giofont.Medium, LineHeight: 14},
 	}
 }
 

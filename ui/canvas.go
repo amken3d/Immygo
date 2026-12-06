@@ -88,6 +88,7 @@ func (c *CanvasView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensio
 // don't linger.
 func (c *CanvasView) Reset() {
 	c.canvas.Reset()
+	Invalidate()
 }
 
 // WithCatalog associates a catalog with the canvas. The catalog

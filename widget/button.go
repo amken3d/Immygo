@@ -88,7 +88,12 @@ func (b *Button) WithOnClick(fn func()) *Button {
 
 // Clicked returns true if the button was clicked this frame.
 func (b *Button) Clicked(gtx layout.Context) bool {
-	return b.clickable.Clicked(gtx)
+	clicked := b.clickable.Clicked(gtx)
+	if clicked {
+		// Show the result of the click on the next frame.
+		gtx.Execute(op.InvalidateCmd{})
+	}
+	return clicked
 }
 
 // Layout renders the button.
@@ -96,6 +101,9 @@ func (b *Button) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	clicked := b.clickable.Clicked(gtx)
 	if clicked && b.OnClick != nil && !b.Disabled {
 		b.OnClick()
+		// OnClick ran after the app built this frame's view, so draw
+		// another one to show what it changed.
+		gtx.Execute(op.InvalidateCmd{})
 	}
 
 	hovered := b.clickable.Hovered()

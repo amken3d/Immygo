@@ -122,7 +122,11 @@ func (i *InputView) Value() string {
 
 // SetValue sets the text content.
 func (i *InputView) SetValue(s string) {
+	changed := i.field.Text() != s
 	i.field.SetText(s)
+	if changed {
+		Invalidate()
+	}
 }
 
 // --- Modifier bridge ---
@@ -135,15 +139,18 @@ func (i *InputView) MinWidth(dp unit.Dp) *Styled      { return Style(i).MinWidth
 
 func (i *InputView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	debugEnter("Input", gtx)
-	// Fire OnChange when text changes.
+	dims := i.field.Layout(gtx, th)
+	// Fire OnChange when text changes. The field processes this frame's
+	// key events during Layout, so checking afterwards reports the change
+	// in the frame it happened; Invalidate then draws what OnChange did.
 	if i.onChange != nil {
 		current := i.field.Text()
 		if current != i.lastText {
 			i.lastText = current
 			i.onChange(current)
+			Invalidate()
 		}
 	}
-	dims := i.field.Layout(gtx, th)
 	debugLeave(dims)
 	return dims
 }

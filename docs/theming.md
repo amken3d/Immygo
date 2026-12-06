@@ -69,8 +69,8 @@ The palette uses semantic color names — you never hardcode hex values in widge
 | `Background` | Light gray (#F3F3F3) | Near-black (#202020) | App background |
 | `Surface` | White (#FFFFFF) | Dark (#2D2D2D) | Cards, panels |
 | `SurfaceVariant` | Off-white (#F9F9F9) | Darker (#383838) | Alternate surfaces |
-| `OnBackground` | Black | Light gray (#F3F3F3) | Main text color |
-| `OnSurface` | Black | Light gray (#F3F3F3) | Text on surfaces |
+| `OnBackground` | Soft black (#1B1B1F) | Light gray (#F3F3F3) | Main text color |
+| `OnSurface` | Soft black (#1B1B1F) | Light gray (#F3F3F3) | Text on surfaces |
 | `Error` | Red (#C42B1C) | Red (#C42B1C) | Error states |
 | `Success` | Green (#0F7B0F) | Green (#0F7B0F) | Success states |
 | `Warning` | Amber (#9D5D00) | Amber (#9D5D00) | Warning states |
@@ -117,18 +117,18 @@ Each text style has `Size` (in Sp), `Weight`, `LineHeight`, and `Alignment`.
 | `DisplayLarge` | 48sp | Medium | Hero text |
 | `DisplayMedium` | 38sp | Medium | Page titles |
 | `DisplaySmall` | 31sp | Medium | Section titles |
-| `HeadlineLarge` | 27sp | Bold | Major headings |
-| `HeadlineMedium` | 24sp | Bold | Subheadings |
-| `HeadlineSmall` | 20sp | Bold | Minor headings |
-| `TitleLarge` | 19sp | SemiBold | Large titles |
-| `TitleMedium` | 14sp | SemiBold | Titles |
-| `TitleSmall` | 12sp | SemiBold | Small titles |
-| `BodyLarge` | 14sp | Medium | Large body text |
-| `BodyMedium` | 12sp | Medium | Default body text |
-| `BodySmall` | 10sp | Medium | Small text |
-| `LabelLarge` | 12sp | SemiBold | Prominent labels |
-| `LabelMedium` | 10sp | SemiBold | Labels |
-| `LabelSmall` | 9sp | SemiBold | Captions, hints |
+| `HeadlineLarge` | 27sp | SemiBold | Major headings |
+| `HeadlineMedium` | 24sp | SemiBold | Subheadings |
+| `HeadlineSmall` | 20sp | SemiBold | Minor headings |
+| `TitleLarge` | 19sp | Medium | Large titles |
+| `TitleMedium` | 14sp | Medium | Titles |
+| `TitleSmall` | 12sp | Medium | Small titles |
+| `BodyLarge` | 14sp | Regular | Large body text |
+| `BodyMedium` | 12sp | Regular | Default body text |
+| `BodySmall` | 10sp | Regular | Small text |
+| `LabelLarge` | 12sp | Medium | Prominent labels |
+| `LabelMedium` | 10sp | Medium | Labels |
+| `LabelSmall` | 9sp | Medium | Captions, hints |
 
 The defaults run roughly 15% smaller than the Material 3 baseline scale (which is tuned for Android phone DPIs); the smaller values feel right on typical desktop displays. If your app needs the larger Material defaults, multiply with `WithFontScale(1.18)` or higher.
 

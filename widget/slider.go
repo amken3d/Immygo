@@ -92,6 +92,7 @@ func (s *Slider) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 				}
 				if s.OnChange != nil {
 					s.OnChange(s.ActualValue())
+					gtx.Execute(op.InvalidateCmd{})
 				}
 			}
 		case pointer.Release, pointer.Cancel:

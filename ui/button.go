@@ -28,7 +28,12 @@ type ButtonView struct {
 //	ui.Button("Cancel").Secondary()
 //	ui.Button("Delete").Outline()
 func Button(label string) *ButtonView {
-	val, _ := buttonCache.LoadOrStore(label, widget.NewButton(label))
+	val, ok := buttonCache.Load(label)
+	if !ok {
+		// Only build a widget on a miss; LoadOrStore alone would allocate
+		// and discard one on every call.
+		val, _ = buttonCache.LoadOrStore(label, widget.NewButton(label))
+	}
 	btn := val.(*widget.Button)
 	// Reset per-frame config to defaults; chained modifiers will override.
 	btn.Text = label

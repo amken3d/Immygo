@@ -177,8 +177,11 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 		dialogWidth = size.X - 32
 	}
 
-	// Record the dialog content to measure it
+	// Record the dialog content to measure it. Drop the minimum size
+	// first: the window passes Min == Max, which would stretch the card to
+	// the full window and defeat the centering below.
 	macro := op.Record(gtx.Ops)
+	gtx.Constraints.Min = image.Point{}
 	dialogDims := d.layoutDialog(gtx, th, dialogWidth)
 	call := macro.Stop()
 
@@ -273,6 +276,7 @@ func (d *Dialog) layoutActions(gtx layout.Context, th *theme.Theme) layout.Dimen
 			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				action := &d.Actions[idx]
 				if action.btn.Clicked(gtx) {
+					gtx.Execute(op.InvalidateCmd{})
 					d.Visible = false
 					if d.OnResult != nil {
 						d.OnResult(action.Result)
@@ -295,6 +299,7 @@ func (d *Dialog) layoutActions(gtx layout.Context, th *theme.Theme) layout.Dimen
 		d.cancelBtn.Text = d.CancelText
 		children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if d.cancelBtn.Clicked(gtx) {
+				gtx.Execute(op.InvalidateCmd{})
 				d.Visible = false
 				if d.OnResult != nil {
 					d.OnResult(DialogCancel)
@@ -310,6 +315,7 @@ func (d *Dialog) layoutActions(gtx layout.Context, th *theme.Theme) layout.Dimen
 	d.okBtn.Text = d.OKText
 	children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 		if d.okBtn.Clicked(gtx) {
+			gtx.Execute(op.InvalidateCmd{})
 			d.Visible = false
 			if d.OnResult != nil {
 				d.OnResult(DialogOK)

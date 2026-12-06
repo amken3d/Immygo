@@ -133,6 +133,13 @@ fmt.Println(name.Value())
 name.SetValue("Alice")
 ```
 
+**Width.** A single-line field is 200dp wide by default (the same as a dropdown, so the two line up in a form) and keeps that width while you type; longer text scrolls. A multi-line field takes the width available. To choose a width, constrain it:
+
+```go
+name.Width(320)       // fixed width
+ui.Flex(1, name)      // fill the rest of an HStack
+```
+
 ### Lower-Level
 
 ```go
@@ -665,6 +672,42 @@ var grid = widget.NewDataGrid(
 ).WithRows(data).WithOnRowSelect(fn).WithStriped(true)
 
 grid.Layout(gtx, th)
+```
+
+### Scrolling and large tables
+
+```go
+grid.ScrollToRow(500)              // make row 500 the first visible row
+first := grid.FirstVisibleRow()    // first row in the viewport
+first, count := grid.VisibleRows() // ... and how many rows are laid out
+```
+
+`ScrollToRow` clamps out-of-range values and can be called before the grid is first drawn. The declarative `ui.DataGrid` version also requests a redraw; with `widget.DataGrid` outside an event handler, follow it with `ui.Invalidate()`. Like other widget methods, call it from a goroutine only inside `ui.Post`.
+
+Only the rows in the viewport are laid out and only they carry click/hover state, so the cost of a grid depends on its height, not its row count. This needs a bounded height: inside a scroll container the grid sees unlimited space and lays out every row, so give it one with `.Height(...)` or place it in a `ui.Flex(1, grid)` slot.
+
+---
+
+## Polyline
+
+A line through a series of points, built for data that changes every frame: charts, sparklines, scope traces.
+
+```go
+ui.Polyline(len(samples), func(i int) (x, y float32) {
+    // unit coordinates: x 0..1 left to right, y 0..1 top to bottom
+    return float32(i) / float32(len(samples)-1), 0.5 - 0.45*samples[i]
+}).Color(ui.Hex("0078d4")).StrokeWidth(1.5).Height(150)
+```
+
+The view fills the available width and is 120dp tall unless you set a height with `.Height()` or give it a share of a column with `ui.Flex`. Joins are bevelled and ends are butt-capped.
+
+Prefer it to stroking a path yourself with Gio's `clip.Stroke` inside a `ui.ViewFunc`. `clip.Stroke` runs a general-purpose stroker (curves, round joins, dashes) on the CPU every frame the path changes; for a 600-point line that costs several times more and allocates heavily. `Polyline` emits one quad per segment and allocates nothing.
+
+### Lower-Level
+
+```go
+spec := widget.StrokePolyline(gtx.Ops, pts, 1.5) // pts []f32.Point in pixels
+paint.FillShape(gtx.Ops, col, clip.Outline{Path: spec}.Op())
 ```
 
 ---

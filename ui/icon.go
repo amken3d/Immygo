@@ -75,7 +75,7 @@ func (i *IconView) Color(c color.NRGBA) *IconView {
 
 func (i *IconView) Padding(dp unit.Dp) *Styled       { return Style(i).Padding(dp) }
 func (i *IconView) Background(c color.NRGBA) *Styled { return Style(i).Background(c) }
-func (i *IconView) OnTap(fn func()) *Styled          { return Style(i).OnTap(fn) }
+func (i *IconView) OnTap(fn func()) *Styled          { return Style(i).onTap(fn, tapCallSite(2)) }
 func (i *IconView) Width(dp unit.Dp) *Styled         { return Style(i).Width(dp) }
 
 func (i *IconView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {

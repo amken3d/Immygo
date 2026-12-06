@@ -171,6 +171,7 @@ func (tv *TreeView) layoutNode(gtx layout.Context, th *theme.Theme, node *TreeNo
 
 	// Click handling
 	if node.clickable.Clicked(gtx) {
+		gtx.Execute(op.InvalidateCmd{})
 		if len(node.Children) > 0 {
 			node.Expanded = !node.Expanded
 			if node.Expanded {

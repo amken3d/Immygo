@@ -46,7 +46,7 @@ func (i *ImageView) Rounded(r unit.Dp) *ImageView {
 
 func (i *ImageView) Padding(dp unit.Dp) *Styled       { return Style(i).Padding(dp) }
 func (i *ImageView) Background(c color.NRGBA) *Styled { return Style(i).Background(c) }
-func (i *ImageView) OnTap(fn func()) *Styled          { return Style(i).OnTap(fn) }
+func (i *ImageView) OnTap(fn func()) *Styled          { return Style(i).onTap(fn, tapCallSite(2)) }
 func (i *ImageView) Width(dp unit.Dp) *Styled         { return Style(i).Width(dp) }
 func (i *ImageView) Height(dp unit.Dp) *Styled        { return Style(i).Height(dp) }
 

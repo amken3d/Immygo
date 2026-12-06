@@ -73,52 +73,60 @@ func (v *VStack) Layout(gtx Context) Dimensions {
 }
 
 func (v *VStack) layoutList(gtx Context, axis layout.Axis) Dimensions {
-	spacing := gtx.Dp(v.Spacing)
-	var totalSize image.Point
-	children := v.children
+	return stack(gtx, v.children, v.Spacing, v.Alignment, axis)
+}
 
+// stack lays children out one after another along axis.
+//
+// A child gets no minimum along the axis, so it is as long as its content
+// rather than as long as the stack. Across the axis, AlignStart passes the
+// stack's own minimum on (as stacks always have), AlignStretch makes every
+// child as wide as the stack may be, and AlignCenter and AlignEnd place
+// each child within the stack's width.
+func stack(gtx Context, children []Widget, spacing unit.Dp, align Alignment, axis layout.Axis) Dimensions {
+	space := gtx.Dp(spacing)
+	main := func(p image.Point) int { return axis.Convert(p).X }
+	cross := func(p image.Point) int { return axis.Convert(p).Y }
+
+	cs := gtx.Constraints
+	cgtx := gtx
+	minCross := cross(cs.Min)
+	switch align {
+	case AlignCenter, AlignEnd:
+		minCross = 0
+	case AlignStretch:
+		minCross = cross(cs.Max)
+	}
+	cgtx.Constraints.Min = axis.Convert(image.Pt(0, minCross))
+
+	calls := make([]op.CallOp, len(children))
+	sizes := make([]image.Point, len(children))
+	width := cross(cs.Min)
 	for i, child := range children {
-		// Apply offset for spacing
-		if i > 0 {
-			if axis == layout.Vertical {
-				off := op.Offset(image.Pt(0, totalSize.Y+spacing)).Push(gtx.Ops)
-				dims := child(gtx)
-				off.Pop()
-				totalSize.Y += dims.Size.Y + spacing
-				if dims.Size.X > totalSize.X {
-					totalSize.X = dims.Size.X
-				}
-			} else {
-				off := op.Offset(image.Pt(totalSize.X+spacing, 0)).Push(gtx.Ops)
-				dims := child(gtx)
-				off.Pop()
-				totalSize.X += dims.Size.X + spacing
-				if dims.Size.Y > totalSize.Y {
-					totalSize.Y = dims.Size.Y
-				}
-			}
-		} else {
-			if axis == layout.Vertical {
-				off := op.Offset(image.Pt(0, 0)).Push(gtx.Ops)
-				dims := child(gtx)
-				off.Pop()
-				totalSize.Y += dims.Size.Y
-				if dims.Size.X > totalSize.X {
-					totalSize.X = dims.Size.X
-				}
-			} else {
-				off := op.Offset(image.Pt(0, 0)).Push(gtx.Ops)
-				dims := child(gtx)
-				off.Pop()
-				totalSize.X += dims.Size.X
-				if dims.Size.Y > totalSize.Y {
-					totalSize.Y = dims.Size.Y
-				}
-			}
-		}
+		m := op.Record(gtx.Ops)
+		sizes[i] = child(cgtx).Size
+		calls[i] = m.Stop()
+		width = max(width, cross(sizes[i]))
 	}
 
-	return Dimensions{Size: totalSize}
+	length := 0
+	for i := range children {
+		if i > 0 {
+			length += space
+		}
+		at := 0
+		switch align {
+		case AlignCenter:
+			at = (width - cross(sizes[i])) / 2
+		case AlignEnd:
+			at = width - cross(sizes[i])
+		}
+		off := op.Offset(axis.Convert(image.Pt(length, at))).Push(gtx.Ops)
+		calls[i].Add(gtx.Ops)
+		off.Pop()
+		length += main(sizes[i])
+	}
+	return Dimensions{Size: axis.Convert(image.Pt(length, width))}
 }
 
 // HStack lays out children horizontally (like Avalonia's StackPanel Orientation=Horizontal).
@@ -159,28 +167,7 @@ func (h *HStack) Children(ws ...Widget) *HStack {
 
 // Layout renders the HStack.
 func (h *HStack) Layout(gtx Context) Dimensions {
-	spacing := gtx.Dp(h.Spacing)
-	var totalSize image.Point
-
-	for i, child := range h.children {
-		xOffset := totalSize.X
-		if i > 0 {
-			xOffset += spacing
-		}
-		off := op.Offset(image.Pt(xOffset, 0)).Push(gtx.Ops)
-		dims := child(gtx)
-		off.Pop()
-
-		if i > 0 {
-			totalSize.X += spacing
-		}
-		totalSize.X += dims.Size.X
-		if dims.Size.Y > totalSize.Y {
-			totalSize.Y = dims.Size.Y
-		}
-	}
-
-	return Dimensions{Size: totalSize}
+	return stack(gtx, h.children, h.Spacing, h.Alignment, layout.Horizontal)
 }
 
 // Center places a single child in the center of the available space.

@@ -87,6 +87,7 @@ func (a *Accordion) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 		// Handle click
 		if item.clickable.Clicked(gtx) {
+			gtx.Execute(op.InvalidateCmd{})
 			item.Expanded = !item.Expanded
 			if item.Expanded {
 				item.expandAnim.SetTarget(1.0)

@@ -1,0 +1,35 @@
+# Builds and tests ImmyGo on the oldest Go that go.mod allows and on the
+# newest Go release.
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.26.x", "stable"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Install Gio's Linux build dependencies
+        run: >-
+          sudo apt-get update && sudo apt-get install -y
+          libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev
+          libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev
+      - run: go version
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Build the examples for the browser
+        run: GOOS=js GOARCH=wasm go build ./examples/...

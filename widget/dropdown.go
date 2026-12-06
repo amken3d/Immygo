@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"time"
 
-	"gioui.org/f32"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -125,6 +124,7 @@ func (dd *DropDown) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 	// Handle header click — toggle open/close
 	if dd.headerClick.Clicked(gtx) && !dd.Disabled {
+		gtx.Execute(op.InvalidateCmd{})
 		dd.open = !dd.open
 		// When opening, scroll the list to the currently-selected item so it's
 		// visible in the popup (useful for long lists where the selection
@@ -138,6 +138,7 @@ func (dd *DropDown) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 	// Handle item clicks
 	for i := range dd.itemClicks {
 		if dd.itemClicks[i].Clicked(gtx) {
+			gtx.Execute(op.InvalidateCmd{})
 			dd.SelectedIndex = i
 			dd.open = false
 			if dd.OnSelect != nil {
@@ -239,7 +240,9 @@ func (dd *DropDown) layoutHeader(gtx layout.Context, th *theme.Theme, width int)
 		if dd.Disabled {
 			chevronCol = theme.WithAlpha(th.Palette.OnSurface, 80)
 		}
-		chevronOff := op.Offset(image.Pt(width-24, (height-12)/2)).Push(gtx.Ops)
+		// The chevron is 12dp wide in a 24dp slot; sizes are in dp so it
+		// keeps its proportions on high-density displays.
+		chevronOff := op.Offset(image.Pt(width-gtx.Dp(24), (height-gtx.Dp(12))/2)).Push(gtx.Ops)
 		dd.drawChevron(gtx, chevronCol, dd.open)
 		chevronOff.Pop()
 
@@ -318,23 +321,11 @@ func (dd *DropDown) layoutPopup(gtx layout.Context, th *theme.Theme, width int, 
 }
 
 func (dd *DropDown) drawChevron(gtx layout.Context, col color.NRGBA, up bool) {
-	var p clip.Path
-	p.Begin(gtx.Ops)
-
+	kind := shapeChevronDown
 	if up {
-		p.MoveTo(f32.Pt(0, 8))
-		p.LineTo(f32.Pt(6, 2))
-		p.LineTo(f32.Pt(12, 8))
-	} else {
-		p.MoveTo(f32.Pt(0, 4))
-		p.LineTo(f32.Pt(6, 10))
-		p.LineTo(f32.Pt(12, 4))
+		kind = shapeChevronUp
 	}
-
-	defer clip.Stroke{
-		Path:  p.End(),
-		Width: 1.5,
-	}.Op().Push(gtx.Ops).Pop()
+	defer shapes.get(shapeKey{kind: kind, stroke: gtx.Metric.PxPerDp}).Push(gtx.Ops).Pop()
 	paint.ColorOp{Color: col}.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 }

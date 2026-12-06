@@ -5,6 +5,7 @@ import (
 	"image/color"
 
 	"gioui.org/layout"
+	"gioui.org/op"
 	"gioui.org/unit"
 	giowidget "gioui.org/widget"
 
@@ -59,9 +60,11 @@ func (b *Badge) WithOnDismiss(fn func()) *Badge {
 // Layout renders the badge.
 func (b *Badge) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	if b.clickable.Clicked(gtx) && b.OnClick != nil {
+		gtx.Execute(op.InvalidateCmd{})
 		b.OnClick()
 	}
 	if b.dismissBtn.Clicked(gtx) && b.OnDismiss != nil {
+		gtx.Execute(op.InvalidateCmd{})
 		b.OnDismiss()
 	}
 
