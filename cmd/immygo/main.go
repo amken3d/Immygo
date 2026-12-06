@@ -12,13 +12,12 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/amken3d/immygo"
 	"github.com/amken3d/immygo/ai"
 	"github.com/amken3d/immygo/cmd/immygo/dev"
 	"github.com/amken3d/immygo/cmd/immygo/mcp"
 	"github.com/amken3d/immygo/cmd/immygo/scaffold"
 )
-
-const version = "0.1.1"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -51,7 +50,7 @@ func main() {
 			os.Exit(1)
 		}
 	case "version":
-		fmt.Printf("immygo %s\n", version)
+		fmt.Printf("immygo %s\n", immygo.Version)
 	case "help", "-h", "--help":
 		printUsage()
 	default:
