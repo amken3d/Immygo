@@ -99,3 +99,8 @@ sizing to their content, can look different.
 - A 1.5dp polyline is drawn 1.5dp wide; it was rounded to 2px.
 - The yzma provider's fallback prompt printed C string pointers instead of
   the messages.
+- Radio buttons are drawn round, and rounded corners no longer bulge
+  outwards: the curves approximating each corner had handles twice as long
+  as they should be, so a full-radius outline came out as a square.
+- Outlined circles and pills (unconnected node-canvas ports, among others)
+  no longer have a short spur on one side.

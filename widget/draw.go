@@ -192,14 +192,22 @@ func roundedRectPath(p *clip.Path, w, h, r float32) {
 		r = h / 2
 	}
 
+	// The straight sides are skipped when they have no length (a circle,
+	// or a pill's short sides): the stroker gives a zero-length segment an
+	// arbitrary direction and draws a spur from it.
+	side := func(to f32.Point) {
+		if d := to.Sub(p.Pos()); d.X*d.X+d.Y*d.Y > 1e-4 {
+			p.LineTo(to)
+		}
+	}
 	p.MoveTo(f32.Pt(r, 0))
-	p.LineTo(f32.Pt(w-r, 0))
+	side(f32.Pt(w-r, 0))
 	arcTo(p, w-r, r, r, -math.Pi/2, 0)
-	p.LineTo(f32.Pt(w, h-r))
+	side(f32.Pt(w, h-r))
 	arcTo(p, w-r, h-r, r, 0, math.Pi/2)
-	p.LineTo(f32.Pt(r, h))
+	side(f32.Pt(r, h))
 	arcTo(p, r, h-r, r, math.Pi/2, math.Pi)
-	p.LineTo(f32.Pt(0, r))
+	side(f32.Pt(0, r))
 	arcTo(p, r, r, r, math.Pi, 3*math.Pi/2)
 	p.Close()
 }
@@ -221,19 +229,26 @@ func arcTo(p *clip.Path, cx, cy, r, startAngle, endAngle float32) {
 }
 
 func arcBezier(p *clip.Path, cx, cy, r, a1, a2 float32) {
-	alpha := float64(a2-a1) / 2
+	c1, c2, end := arcBezierPoints(cx, cy, r, a1, a2)
+	p.CubeTo(c1, c2, end)
+}
+
+// arcBezierPoints returns the control points and end point of the cubic
+// Bézier that approximates the arc of radius r around (cx, cy) from angle
+// a1 to a2 (at most a quarter turn). The handles have length
+// r·4/3·tan(θ/4) for an arc of θ radians, the standard approximation:
+// a quarter circle is off by under 0.03%.
+func arcBezierPoints(cx, cy, r, a1, a2 float32) (c1, c2, end f32.Point) {
 	cos1 := float32(math.Cos(float64(a1)))
 	sin1 := float32(math.Sin(float64(a1)))
 	cos2 := float32(math.Cos(float64(a2)))
 	sin2 := float32(math.Sin(float64(a2)))
 
-	d := r * 4.0 / 3.0 * float32(math.Tan(alpha))
+	d := r * 4.0 / 3.0 * float32(math.Tan(float64(a2-a1)/4))
 
-	p.CubeTo(
-		f32.Pt(cx+r*cos1-d*sin1, cy+r*sin1+d*cos1),
+	return f32.Pt(cx+r*cos1-d*sin1, cy+r*sin1+d*cos1),
 		f32.Pt(cx+r*cos2+d*sin2, cy+r*sin2-d*cos2),
-		f32.Pt(cx+r*cos2, cy+r*sin2),
-	)
+		f32.Pt(cx+r*cos2, cy+r*sin2)
 }
 
 // drawShadow renders multi-layer elevation shadows that mimic Material/Fluent
