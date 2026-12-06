@@ -126,7 +126,8 @@ Connect to any MCP-compatible server for code generation. This lets you use cust
 # Set the MCP server command
 export IMMYGO_MCP_COMMAND="npx @some/mcp-server"
 
-# Optionally specify which tool to call (default: immygo_generate_code)
+# Optionally specify which tool to call (default: immygo_generate_code;
+# ImmyGo's own `immygo mcp` server does not provide it)
 export IMMYGO_MCP_TOOL="my_code_gen_tool"
 
 # Use it
@@ -489,7 +490,7 @@ ImmyGo provides a suite of AI-powered tools for developers who build UIs with AI
 
 ### MCP Server
 
-The MCP (Model Context Protocol) server lets external AI tools like Claude Code and Cursor interact with ImmyGo's API reference and code generation capabilities.
+The MCP (Model Context Protocol) server gives AI tools like Claude Code and Cursor ImmyGo's API reference and documentation.
 
 **Start the server:**
 
@@ -497,17 +498,18 @@ The MCP (Model Context Protocol) server lets external AI tools like Claude Code 
 immygo mcp
 ```
 
-The server communicates via stdio using newline-delimited JSON-RPC 2.0. It exposes three tools:
+The server communicates via stdio using newline-delimited JSON-RPC 2.0. It exposes two tools:
 
 | Tool | Input | Description |
 |------|-------|-------------|
 | `immygo_widget_catalog` | `widget?: string` | Returns the `ui` API index (`skills/immygo/reference/api.md`, generated from the source), optionally filtered by name |
-| `immygo_generate_code` | `description: string` | Generates compilable ImmyGo code from a natural language description |
-| `immygo_search_docs` | `query: string` | Searches the ImmyGo skill (embedded in the binary) and, in a checkout, the `docs/` markdown files |
+| `immygo_search_docs` | `query: string` | Searches the ImmyGo skill and the `docs/` pages, both embedded in the binary |
 
-All three read the knowledge pack in `skills/`: the API index, and the
-rules, recipes and pitfalls of the ImmyGo skill. The code-generation prompt
-is built from the same rules and index.
+Both answer from what is built into the binary: the knowledge pack in
+`skills/` (the API index, and the rules, recipes and pitfalls of the ImmyGo
+skill) and the docs pages. The server makes no network calls. Your coding
+agent writes the code; to have a model write a new app, use
+`immygo new --ai` (below).
 
 **Claude Code configuration.** Install the plugin, which includes the
 server (`/plugin marketplace add amken3d/immygo`, then

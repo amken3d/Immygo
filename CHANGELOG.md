@@ -4,6 +4,17 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ## Unreleased
 
+### Behaviour changes
+
+- **The MCP server no longer has `immygo_generate_code`.** `immygo mcp`
+  now answers only from what is built into it (`immygo_widget_catalog` and
+  `immygo_search_docs`) and makes no network calls. The tool picked an AI
+  provider by itself, and could send a prompt to Anthropic just because
+  `ANTHROPIC_API_KEY` was set. Inside a coding agent the agent writes the
+  code anyway. *Migration:* to have a model write a new app, use
+  `immygo new myapp --ai "..."`, which works as before; in Go code, use
+  `ai.GenerateCode`.
+
 ### Changed
 
 - ImmyGo is described as a lightweight alternative to Electron and Tauri in
@@ -11,6 +22,9 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   description. The skill's description also matches requests for a desktop
   UI with no browser inside, and its front matter names the licence (MIT),
   as `gh skill` recommends.
+- `immygo_search_docs` searches the docs pages wherever the CLI runs: they
+  are embedded in the binary (the new `docs` package), so search no longer
+  depends on finding the source tree.
 
 ## v0.1.8 (2026-12-06)
 
