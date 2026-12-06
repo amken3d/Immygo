@@ -100,9 +100,11 @@ that lays the view out without a window. An agent that runs `go test` sees
 the same warnings you would, without opening the app; see
 [Testing](docs/testing.md).
 
-The MCP server in `.mcp.json` runs through `go run`, so its first start
-downloads and builds ImmyGo. With the CLI installed, point it at the binary
-instead:
+The MCP server has two tools, the `ui` API index and a docs search. It
+answers from what is built into it, reads no files or settings, and makes
+no network calls. The one in `.mcp.json` runs through `go run`, so its
+first start downloads ImmyGo from the Go module proxy and builds it. With
+the CLI installed, point it at the binary instead:
 
 ```json
 { "mcpServers": { "immygo": { "command": "immygo", "args": ["mcp"] } } }
