@@ -157,6 +157,25 @@ Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs; the build row is the
   </tr>
 </table>
 
+## Used in bmxos
+
+bmxos runs machines on bare-metal Go, with no Linux underneath: a
+pick-and-place machine and a 3D printer. Their macros are node graphs,
+edited in the browser on ImmyGo's node canvas and run on the machine.
+
+<table>
+  <tr>
+    <td width="58%"><img src="assets/bmxos/macro-editor.webp" alt="The pick-and-place machine's macro editor: a palette of machine nodes, and a macro that homes only if needed, asks whether the board is clear, then runs the job-start block"></td>
+    <td width="42%"><img src="assets/bmxos/panel-vision.webp" alt="The machine's touch panel: the top camera on a board, a fiducial picked, and its offset in millimetres"></td>
+  </tr>
+  <tr>
+    <td align="center">The macro editor: ImmyGo's node canvas, in the browser as WebAssembly</td>
+    <td align="center">A touch panel, drawn with Gio (the toolkit under ImmyGo), not ImmyGo widgets</td>
+  </tr>
+</table>
+
+Screens rendered in software from the shipping code, with sample data.
+
 ## AI tooling
 
 ImmyGo ships a CLI that can scaffold and edit apps from a description, using a local model (Yzma, Ollama) or the Anthropic API.
