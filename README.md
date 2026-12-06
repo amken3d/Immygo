@@ -167,9 +167,7 @@ MIT
 
 ## Development notes
 
-This project was built with significant AI assistance (primarily Claude Code by Anthropic) for code generation, documentation, and scaffolding. Architecture, design decisions, hardware domain knowledge, and review are my own.
+This project was built with significant AI assistance (primarily Claude Code by Anthropic) for code generation, documentation, and scaffolding. 
 ImmyGo itself is designed to be AI-first, so this is consistent with the project's own philosophy rather than something to hide.
 
-## Amken LLC's AI Policy
 
-[Amken_AI-Policy.md](Amken_AI-Policy.md)
