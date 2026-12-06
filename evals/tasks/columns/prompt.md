@@ -6,6 +6,6 @@ Build a window with two columns side by side, each a card filling half of the wi
 
 Write the app with ImmyGo (github.com/amken3d/immygo) as `package main` in
 the current directory; the module is already set up. It must expose
-`func New() (build func() ui.View, theme *ui.ThemeRefValue)`, and `main()`
+`func New() (build func() ui.View, themeRef *ui.ThemeRefValue)`, and `main()`
 must run it with `ui.Run`. Make sure `go build ./...`, `go vet ./...`
 and `go test ./...` pass before you finish.

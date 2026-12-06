@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"image"
 	"strings"
 	"testing"
@@ -56,5 +57,40 @@ func TestCheckViewRestoresDebug(t *testing.T) {
 	CheckView(theme.FluentLight(), checkSize, 0, func() View { return DataGrid(Col("a")) })
 	if buildWarnOut != oldOut || debugEnabled != oldDebug {
 		t.Fatal("CheckView did not restore the debug writer and flag")
+	}
+}
+
+// A goroutine started by New() that sets State while CheckView runs is the
+// pattern the skill teaches for live data; it must not race with CheckView
+// switching the checks on and off (go test -race).
+func TestCheckViewWithLiveGoroutine(t *testing.T) {
+	resetRedraw(t)
+	s := NewState(0)
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; ; i++ {
+			select {
+			case <-stop:
+				return
+			default:
+				s.Set(i)
+			}
+		}
+	}()
+	for i := 0; i < 3; i++ {
+		CheckView(theme.FluentLight(), checkSize, 0, func() View { return Text(fmt.Sprint(s.Get())) })
+	}
+	close(stop)
+	<-done
+}
+
+// Inputs made in build are caught too, not only grids and trees.
+func TestCheckViewInputInBuild(t *testing.T) {
+	resetRedraw(t)
+	w := CheckView(theme.FluentLight(), checkSize, 0, func() View { return Input() })
+	if len(w) != 1 || !strings.Contains(w[0], "stateful widget") {
+		t.Fatalf("want one stateful-widget warning for Input in build, got %q", w)
 	}
 }

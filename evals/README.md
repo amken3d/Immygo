@@ -34,7 +34,7 @@ the immygo plugin is enabled. The MCP server is the release that
 ## The tasks
 
 Each `tasks/<name>/prompt.md` ends with the same contract: `package main`,
-`func New() (build func() ui.View, theme *ui.ThemeRefValue)`, `main` calling
+`func New() (build func() ui.View, themeRef *ui.ThemeRefValue)`, `main` calling
 `ui.Run`, and the task's own function when it has one.
 
 | Task | Asks for | Checks beyond the common ones |

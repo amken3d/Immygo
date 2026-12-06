@@ -18,7 +18,7 @@ Generated from github.com/amken3d/immygo/ui by go generate ./skills. Do not edit
 ## Functions
 
 - `func AlphaColor(c color.NRGBA, alpha uint8) color.NRGBA` — AlphaColor creates a color with the given alpha applied.
-- `func CheckView(th *theme.Theme, size image.Point, frames int, build func() View) []string` — CheckView lays out the view that build returns for a number of frames, with the IMMYGO_DEBUG checks switched on, and returns the warnings they print: a stateful widget (DataGrid, Tree, Accordion, ContextMenu, SnackbarManager) created inside build, or build changing a State on every frame.
+- `func CheckView(th *theme.Theme, size image.Point, frames int, build func() View) []string` — CheckView lays out the view that build returns for a number of frames, with the IMMYGO_DEBUG checks switched on, and returns the warnings they print: a stateful widget (an Input, Toggle, Slider, Dropdown, DataGrid, Dialog and the like; not Navigator or Confirm) created inside build, or build changing a State on every frame.
 - `func Col(header string) widget.Column` — Col creates a data grid column.
 - `func ColFixed(header string, width unit.Dp) widget.Column` — ColFixed creates a fixed-width column.
 - `func EnableDebug()` — EnableDebug activates layout debugging.

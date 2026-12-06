@@ -19,7 +19,7 @@ var (
 // debug-mode lifecycle detector can count constructions per frame. No-op
 // when IMMYGO_DEBUG is unset.
 func markStatefulCtor() {
-	if !debugEnabled {
+	if !debugChecksOn() {
 		return
 	}
 	statefulCtorThisFrame.Add(1)
@@ -30,7 +30,7 @@ func markStatefulCtor() {
 // of frames, those widgets reset their state every frame and are likely
 // a bug. We warn once.
 func debugCheckLifecycle() {
-	if !debugEnabled {
+	if !debugChecksOn() {
 		return
 	}
 	frame := statefulLifecycleFrame.Add(1)

@@ -255,6 +255,17 @@ func TestSkillShape(t *testing.T) {
 	if !strings.Contains(front, "description: ") {
 		t.Error("front matter lacks a description")
 	}
+	// Rule 10's signature names the result themeRef: a result named theme
+	// would shadow package theme inside New.
+	if strings.Contains(Rules(), " theme *ui.ThemeRefValue") {
+		t.Error("rule 10 does not give New's signature with the result named themeRef")
+	}
+	// IMMYGO_DEBUG catches Input and the other form widgets made in build;
+	// only Navigator and Confirm go unreported.
+	pitfalls, _ := Doc("pitfalls")
+	if strings.Contains(pitfalls, "silently") && strings.Contains(pitfalls, "`Input`, `Toggle`") {
+		t.Error("pitfalls.md says Input and Toggle made in build go unreported; IMMYGO_DEBUG reports them")
+	}
 	rules := regexp.MustCompile(`(?m)^\d+\. \*\*`).FindAllString(Rules(), -1)
 	if len(rules) != 10 {
 		t.Errorf("found %d rules (lines like \"1. **Rule.**\"), want 10", len(rules))

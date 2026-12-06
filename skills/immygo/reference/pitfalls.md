@@ -130,10 +130,9 @@ ui.Run("Mixer", func() ui.View {
 })
 ```
 
-`IMMYGO_DEBUG` warns only for `DataGrid`, `Tree`, `Accordion`,
-`ContextMenu` and `SnackbarManager` made in build; `Input`, `Toggle`,
-`Slider`, `Checkbox`, `RadioGroup`, `Dropdown`, `DatePicker`, `Drawer`,
-`Dialog` and `Navigator` reset just as surely but silently.
+`IMMYGO_DEBUG` (and `ui.CheckView`) warn when any of these is made in
+build. Two are not reported: `ui.Navigator` and `ui.Confirm` reset just as
+surely, but silently.
 
 ### Every "Delete" button in a list runs the last row's handler
 
@@ -178,9 +177,11 @@ calling `ui.Layout`. Tests that check sizes or warnings need nothing.
 
 ### `[IMMYGO_DEBUG] WARNING: N stateful widget(s) constructed during frame F`
 
-**Cause.** A `DataGrid`, `Tree`, `Accordion`, `ContextMenu` or
-`SnackbarManager` is created inside the build function, every frame after
-the first two.
+**Cause.** A stateful widget (`Input`, `Password`, `Search`, `Toggle`,
+`Slider`, `Checkbox`, `RadioGroup`, `Dropdown`, `DatePicker`, `TabBar`,
+`ListView`, `DataGrid`, `Tree`, `Accordion`, `ContextMenu`, `Drawer`,
+`Dialog`, `Alert`, `SnackbarManager`, `Canvas` or `NodePalette`) is created
+inside the build function, every frame after the first two.
 
 **Fix.** Create it once outside build and capture it, as in "Typed text
 vanishes" above. `ui.CheckView` returns this warning in a test.

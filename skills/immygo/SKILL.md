@@ -55,8 +55,9 @@ custom := ui.ViewFunc(func(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 2. **Create stateful widgets once, outside the build function.** Inputs,
    toggles, sliders, checkboxes, radio groups, dropdowns, date pickers,
-   data grids, trees, accordions, drawers, dialogs and the navigator keep
-   state inside them; made in build they reset every frame.
+   tab bars, lists, data grids, trees, accordions, context menus, drawers,
+   dialogs, snackbars and the navigator keep state inside them; made in
+   build they reset every frame.
 
 ```go
 name := ui.Input().Placeholder("Name") // once
@@ -128,7 +129,7 @@ chart := ui.Polyline(len(samples), func(i int) (x, y float32) { return float32(i
 warn := ui.Themed(func(th *theme.Theme) ui.View { return ui.Text("Disk almost full").Color(th.Palette.Error) })
 ```
 
-10. **Expose `New() (build func() ui.View, theme *ui.ThemeRefValue)`** with
+10. **Expose `New() (build func() ui.View, themeRef *ui.ThemeRefValue)`** with
     the stateful widgets made inside it, and have `main` call `ui.Run`, so a
     test can lay the view out without a window.
 

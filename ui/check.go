@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"gioui.org/layout"
@@ -15,9 +16,9 @@ import (
 
 // CheckView lays out the view that build returns for a number of frames,
 // with the IMMYGO_DEBUG checks switched on, and returns the warnings they
-// print: a stateful widget (DataGrid, Tree, Accordion, ContextMenu,
-// SnackbarManager) created inside build, or build changing a State on every
-// frame. It needs no window or GPU, so it belongs in a test:
+// print: a stateful widget (an Input, Toggle, Slider, Dropdown, DataGrid,
+// Dialog and the like; not Navigator or Confirm) created inside build, or
+// build changing a State on every frame. It needs no window or GPU, so it belongs in a test:
 //
 //	func TestNoWarnings(t *testing.T) {
 //		build, ref := New()
@@ -36,9 +37,13 @@ func CheckView(th *theme.Theme, size image.Point, frames int, build func() View)
 		frames = buildWarnFrames + 1
 	}
 	var buf bytes.Buffer
-	oldOut, oldDebug := buildWarnOut, debugEnabled
-	buildWarnOut, debugEnabled = &buf, true
-	defer func() { buildWarnOut, debugEnabled = oldOut, oldDebug }()
+	oldOut := buildWarnOut
+	buildWarnOut = &buf
+	checkingView.Store(true)
+	defer func() {
+		checkingView.Store(false)
+		buildWarnOut = oldOut
+	}()
 	resetDebugChecks()
 	defer resetDebugChecks()
 
@@ -59,6 +64,14 @@ func CheckView(th *theme.Theme, size image.Point, frames int, build func() View)
 	}
 	return splitWarnings(buf.String())
 }
+
+// checkingView is true while CheckView runs. It switches the checks on
+// like IMMYGO_DEBUG does, but atomically: goroutines the app started may be
+// calling State.Set, which reads it.
+var checkingView atomic.Bool
+
+// debugChecksOn reports whether the IMMYGO_DEBUG checks run.
+func debugChecksOn() bool { return debugEnabled || checkingView.Load() }
 
 // resetDebugChecks clears the detectors' counters, so each CheckView starts
 // as a fresh app would.
