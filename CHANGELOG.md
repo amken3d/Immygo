@@ -11,7 +11,8 @@ sizing to their content, can look different.
 
 ### Requirements
 
-- Go 1.26 or later (required by yzma v1.30.0). Gio is now v0.10.3.
+- Go 1.26 or later (required by yzma and golang.org/x/image); tested on
+  Go 1.26 and 1.27. Gio is v0.10.3, yzma v1.35.0, golang.org/x/image v0.48.0.
 
 ### Behaviour changes
 
@@ -97,6 +98,9 @@ sizing to their content, can look different.
   instead of failing silently.
 - The dashboard example's stat cards sit in four equal columns, and its
   network figure no longer goes below zero.
+- Dependencies updated: yzma v1.35.0, golang.org/x/image v0.48.0 and their
+  indirect dependencies. A test workflow builds, vets and tests ImmyGo on
+  Go 1.26 and on the latest Go release.
 
 ### Removed
 
