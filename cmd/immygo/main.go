@@ -5,6 +5,8 @@
 //	immygo dev [--ai] [--provider X] [--model Y] [file|dir]
 //	immygo new <name> [--ai "desc"] [--provider X] [--model Y]
 //	immygo mcp                       Start MCP server (stdio)
+//	immygo agent init                Write AGENTS.md, CLAUDE.md and .mcp.json
+//	immygo docs [topic]              Print the ImmyGo guide (api, recipes, pitfalls)
 //	immygo version                   Print version
 package main
 
@@ -26,6 +28,28 @@ func main() {
 	}
 
 	switch os.Args[1] {
+	case "agent":
+		if len(os.Args) < 3 || os.Args[2] != "init" {
+			fmt.Fprintln(os.Stderr, "usage: immygo agent init")
+			os.Exit(2)
+		}
+		dir, err := os.Getwd()
+		if err == nil {
+			err = runAgentInit(dir, os.Stdout)
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
+	case "docs":
+		topic := ""
+		if len(os.Args) > 2 {
+			topic = os.Args[2]
+		}
+		if err := runDocs(topic, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
 	case "dev":
 		target, aiEnabled, pcfg := parseDevArgs(os.Args[2:])
 		ai.SetDefaultProviderConfig(pcfg)
@@ -164,6 +188,8 @@ Commands:
   new <name>                Scaffold a new ImmyGo project with starter template
   new <name> --ai "desc"    Scaffold with AI-generated code from description
   mcp                       Start MCP server for AI tool integration (stdio JSON-RPC)
+  agent init                Write AGENTS.md, CLAUDE.md and .mcp.json for coding agents (never overwrites)
+  docs [topic]              Print the ImmyGo guide for agents; topic: api, recipes or pitfalls
   version                   Print version info
   help                      Show this help
 
@@ -194,5 +220,7 @@ Examples:
   immygo new myapp                                   # Create new project
   immygo new myapp --ai "a calculator"               # AI-generated calculator app
   immygo new myapp --ai "a todo app" --provider mcp --mcp-command "my-mcp-server"
-  immygo mcp                                         # Start MCP server for Claude Code`)
+  immygo mcp                                         # Start MCP server for Claude Code
+  immygo agent init                                  # Set up an existing module for coding agents
+  immygo docs api                                    # Print the ui API index`)
 }
