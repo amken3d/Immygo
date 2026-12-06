@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
+	"sort"
+	"strings"
 	"sync"
 
 	"github.com/amken3d/immygo/skills"
@@ -18,13 +21,54 @@ func WidgetCatalog() string {
 }
 
 // ImmyGoSystemPrompt returns the system prompt for AI code generation: the
-// ImmyGo skill's rules and the ui API index.
+// ImmyGo skill's rules and a compact form of the ui API index (constructor
+// signatures and method names). It stays near 3k tokens so that local
+// models can use it; the full index is WidgetCatalog.
 func ImmyGoSystemPrompt() string {
 	return `You are an expert ImmyGo developer. ImmyGo is a declarative Go UI framework on Gio (github.com/amken3d/immygo). Return complete, compilable Go: package main with all imports, a New() function as in rule 10, and main calling ui.Run.
 
 Rules:
 
-` + skills.Rules() + "\n\n" + WidgetCatalog()
+` + codeBlock.ReplaceAllString(skills.Rules(), "") + "\n\n" + compactAPI(WidgetCatalog())
+}
+
+var (
+	codeBlock = regexp.MustCompile("(?s)```go\n.*?```\n?")
+	// "- `func (r *T) Name(...` or "- `func Name(...)...`" in the index.
+	indexFunc = regexp.MustCompile("^- `func (?:\\(\\w+ \\*?(\\w+)(?:\\[\\w+\\])?\\) )?(\\w+)(.*?)`")
+)
+
+// compactAPI reduces the generated index to the signatures of the ui
+// package's functions and constructors, and the method names of each type.
+func compactAPI(index string) string {
+	var funcs []string
+	methods := map[string][]string{}
+	var types []string
+	for _, line := range strings.Split(index, "\n") {
+		m := indexFunc.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		if recv := m[1]; recv != "" {
+			if _, ok := methods[recv]; !ok {
+				types = append(types, recv)
+			}
+			methods[recv] = append(methods[recv], m[2])
+			continue
+		}
+		funcs = append(funcs, "func "+m[2]+m[3])
+	}
+	var b strings.Builder
+	b.WriteString("ui functions (package ui):\n")
+	for _, f := range funcs {
+		b.WriteString(f + "\n")
+	}
+	b.WriteString("\nMethods by type (chainable setters return the view):\n")
+	sort.Strings(types)
+	for _, t := range types {
+		b.WriteString(t + ": " + strings.Join(methods[t], ", ") + "\n")
+	}
+	return b.String()
 }
 
 // CodeGenPrompt wraps a user description with code generation instructions.

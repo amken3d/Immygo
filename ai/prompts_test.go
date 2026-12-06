@@ -19,13 +19,26 @@ func TestWidgetCatalogIsGenerated(t *testing.T) {
 
 func TestSystemPromptHasRules(t *testing.T) {
 	p := ImmyGoSystemPrompt()
-	if !strings.Contains(p, skills.Rules()) {
-		t.Error("system prompt lacks the skill's rules")
+	for _, want := range []string{
+		"Create stateful widgets once, outside the build function", // a rule
+		"ui.Post",
+		"func VStack(children ...View)", // a constructor signature
+		"Spacing",                       // a builder method name
+	} {
+		if !strings.Contains(p, want) {
+			t.Errorf("system prompt lacks %q", want)
+		}
 	}
-	if !strings.Contains(p, "ui.Post") {
-		t.Error("system prompt does not mention ui.Post")
+}
+
+// Local models (Yzma, Ollama) run with an 8192-token context and up to 2048
+// tokens of output, so the prompt stays near 3k tokens; the full index is
+// in immygo_widget_catalog and `immygo docs api`.
+func TestSystemPromptFitsLocalModels(t *testing.T) {
+	if n := len(ImmyGoSystemPrompt()); n > 12*1024 {
+		t.Errorf("system prompt is %d bytes; keep it under 12 KiB", n)
 	}
-	if !strings.Contains(p, "func CheckView(") {
-		t.Error("system prompt lacks the API index")
+	if y := NewYzmaProvider("", "", 0, 0, 0); y.contextSize < 8192 {
+		t.Errorf("Yzma's default context is %d tokens; the prompt needs 8192", y.contextSize)
 	}
 }
