@@ -4,8 +4,53 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ## Unreleased
 
+### Added
+
+- `ui.CheckView` lays a view out for a number of frames with the
+  `IMMYGO_DEBUG` checks on and returns their warnings, so a test can assert
+  that a view creates no stateful widgets in its build function and does not
+  change a `State` while building. Needs no window or GPU.
+- A knowledge pack for AI coding agents in `skills/`: the ImmyGo skill
+  (`skills/immygo/SKILL.md`: ten rules, workflow, lookup), recipes, pitfalls,
+  and an index of the `ui` API generated from the source
+  (`go generate ./skills`). Tests fail when the index is stale, and every Go
+  block in the skill is compiled and vetted.
+- A Claude Code plugin: the repository is its own marketplace
+  (`/plugin marketplace add amken3d/immygo`, `/plugin install immygo@immygo`),
+  with the skill and the ImmyGo MCP server.
+- `immygo agent init` writes `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`) and
+  `.mcp.json` into the current module; it never overwrites a file.
+- `immygo docs [api|recipes|pitfalls]` prints the skill.
+- `AGENTS.md` at the repository root for agents working on ImmyGo itself.
+
+### Behaviour changes
+
+- **`immygo new` writes a different project.** The template is a declarative
+  `ui` app with a `New()` function and a `main_test.go` that checks it with
+  `ui.CheckView`; `go.mod` requires Go 1.26 and the current ImmyGo release
+  (it pinned v0.1.1 and Gio v0.9.0); `AGENTS.md`, `CLAUDE.md` and
+  `.mcp.json` are written too. Project names must start with a letter and
+  use only letters, digits, `-` and `_`.
+  *Migration:* nothing for existing projects. Scripts that pass names with
+  dots or spaces must rename.
+- **AI catalogue and prompt.** `ai.WidgetCatalog()` and the MCP tool
+  `immygo_widget_catalog` return the index generated from the `ui` source
+  instead of the hand-written catalogue. `ai.ImmyGoSystemPrompt()` (used by
+  `immygo new --ai`, `immygo dev --ai` and `immygo_generate_code`) is built
+  from the skill's rules and a compact form of that index, about 10 KB.
+  *Migration:* code that parses either string must follow the new format
+  (markdown: `## Functions`, `### type X`, one `` - `func ...` `` line each).
+- **Local models get an 8192-token context.** Yzma's default context grows
+  from 4096 to 8192 tokens and Ollama requests set `num_ctx` 8192, so the
+  prompt and a reply fit. This uses more memory for the model's cache.
+  *Migration:* pass a context size to `ai.NewYzmaProvider` to keep 4096.
+
 ### Changed
 
+- `immygo_search_docs` also searches the skill, and works without a `docs/`
+  directory (as after `go install`).
+- `immygo version` prints the release (`immygo.Version`, now checked against
+  this CHANGELOG); it printed 0.1.1.
 - The README's GPUI comparison shows the two benchmark apps side by side
   (`assets/uibench-side-by-side.gif`, made by `benchmarks/uibench/record.sh`);
   the live-data GIF moves to the Examples section.

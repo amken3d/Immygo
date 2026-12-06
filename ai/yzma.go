@@ -36,7 +36,7 @@ func NewYzmaProvider(libPath, modelPath string, contextSize uint32, maxTokens in
 		libPath = os.Getenv("YZMA_LIB")
 	}
 	if contextSize == 0 {
-		contextSize = 4096
+		contextSize = 8192 // room for ImmyGoSystemPrompt (~3k tokens) and the reply
 	}
 	if maxTokens == 0 {
 		maxTokens = 2048

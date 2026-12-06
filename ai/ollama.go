@@ -51,6 +51,7 @@ type ollamaMessage struct {
 type ollamaOptions struct {
 	Temperature float64 `json:"temperature,omitempty"`
 	NumPredict  int     `json:"num_predict,omitempty"`
+	NumCtx      int     `json:"num_ctx,omitempty"`
 }
 
 // ollamaChatResponse is the Ollama /api/chat response.
@@ -69,6 +70,7 @@ func (o *OllamaProvider) Complete(ctx context.Context, systemPrompt string, mess
 		Options: &ollamaOptions{
 			Temperature: 0.3,
 			NumPredict:  4096,
+			NumCtx:      8192, // Ollama's default (2048 or 4096) cannot hold ImmyGoSystemPrompt and a reply
 		},
 	})
 	if err != nil {
@@ -116,6 +118,7 @@ func (o *OllamaProvider) CompleteStream(ctx context.Context, systemPrompt string
 			Options: &ollamaOptions{
 				Temperature: 0.3,
 				NumPredict:  4096,
+				NumCtx:      8192,
 			},
 		})
 		if err != nil {

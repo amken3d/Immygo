@@ -4,177 +4,71 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
+	"sort"
+	"strings"
 	"sync"
+
+	"github.com/amken3d/immygo/skills"
 )
 
-// WidgetCatalog returns a complete API reference for the ui package,
-// suitable for inclusion in AI prompts.
+// WidgetCatalog returns the API index of the ui package, one line per
+// function, type and method, generated from the source (see package
+// skills). It is meant for AI prompts.
 func WidgetCatalog() string {
-	return `# ImmyGo ui Package API Reference
-
-## Application Entry Points
-
-ui.Run(title string, build func() ui.View, opts ...ui.Option)
-ui.RunWith(title string, build func(th *theme.Theme) ui.View, opts ...ui.Option)
-
-Options: ui.Size(w, h unit.Dp), ui.Dark(), ui.Theme(th), ui.WithThemeRef(ref), ui.OnInit(fn)
-
-## Layouts
-
-ui.VStack(children ...View) *vstackView     — vertical layout
-  .Spacing(dp) .Center() .End()
-ui.HStack(children ...View) *hstackView     — horizontal layout
-  .Spacing(dp) .Center() .End()
-ui.Spacer()                                 — flexible space (expands)
-ui.FixedSpacer(w, h unit.Dp)                — fixed-size space
-ui.Centered(child View)                     — center child in available space
-ui.Expanded(child View)                     — fill all available space
-ui.Flex(weight float32, child View)         — weighted share in VStack/HStack
-ui.Divider()                                — thin horizontal line
-ui.ZStack().Child(alignment, view)          — overlay children
-
-## Text
-
-ui.Text(s string) *TextView
-  .Title() .Headline() .Caption() .Small() .Bold() .Display()
-  .Color(c color.NRGBA) .Center() .End() .MaxLines(n)
-  .TextStyle(s widget.LabelStyle)
-
-## Buttons
-
-ui.Button(label string) *ButtonView         — cached by label, safe in build func
-  .OnClick(fn func()) .Secondary() .Outline() .TextButton() .Disabled()
-
-## Input
-
-ui.Input() *InputView                       — MUST create outside build func
-ui.Password() *InputView
-ui.Search() *InputView
-  .Placeholder(p) .MultiLine() .Disabled()
-  .OnChange(fn func(string)) .OnSubmit(fn func(string))
-  .Value() string .SetValue(s string)
-
-## Toggle
-
-ui.Toggle(value bool) *ToggleView           — MUST create outside build func
-  .OnChange(fn func(bool)) .Value() bool .SetValue(on bool)
-
-## Checkbox
-
-ui.Checkbox(label string, value bool) *CheckboxView
-  .OnChange(fn func(bool)) .Value() bool .SetValue(v bool)
-
-## Card
-
-ui.Card(child View) *CardView
-  .Elevation(e int) .CornerRadius(r unit.Dp) .CardPadding(dp unit.Dp)
-
-## Dropdown
-
-ui.Dropdown(items ...string) *DropdownView
-  .Placeholder(text) .OnSelect(fn func(int, string))
-  .Selected() int .SelectedText() string .DDWidth(w unit.Dp) .Disabled()
-
-## Progress
-
-ui.Progress(value float32) *ProgressView
-  .SetValue(v float32) .BarHeight(dp unit.Dp)
-
-## State Management
-
-ui.NewState[T](initial T) *State[T]
-  .Get() T .Set(v T) .Update(fn func(T) T) .Version() uint64
-
-ui.Computed[S, T](source *State[S], compute func(S) T) *ComputedValue[S, T]
-  .Get() T   — lazy recomputation on source change
-
-ui.Post(fn func()) — run fn on the UI goroutine before the next frame and redraw;
-                    use it to change plain variables or call widget methods
-                    (SetValue, ScrollToRow, Show, ...) from a goroutine or timer
-ui.Invalidate()   — request a redraw (State.Set/Update and ui.Post already do it)
-
-## Modifiers (on any view via .Padding(), etc., returns *Styled)
-
-.Padding(dp) .PaddingXY(h, v) .PaddingAll(top, right, bottom, left)
-.Background(c color.NRGBA)
-.Width(dp) .Height(dp) .Size(w, h) .MinWidth(dp) .MinHeight(dp) .MaxWidth(dp) .MaxHeight(dp)
-.Border(width float32, c color.NRGBA) .BorderRadius(width, c, radius)
-.Rounded(radius unit.Dp)
-.OnTap(fn func())
-
-## Conditionals
-
-ui.If(cond bool, view View) View
-ui.IfElse(cond bool, trueView, falseView View) View
-
-## Lists
-
-ui.List(items []T, render func(T) View) View
-ui.ForEach(items []T, render func(int, T) View) View
-
-## Navigation
-
-ui.Navigator() *NavigatorView
-  .Route(name, build func() View) .Push(name) .Pop() .Replace(name)
-
-## Advanced Widgets
-
-ui.DataGrid(cols ...widget.Column) *DataGridView
-  .Rows(rows [][]string) .AddRow(cells ...string)
-  .OnRowSelect(fn func(int)) .OnSort(fn func(int, widget.SortDirection)) .Striped(bool)
-
-ui.Tree(roots ...*widget.TreeNode) *TreeViewView
-  .OnSelect(fn func(*widget.TreeNode)) .IndentSize(dp unit.Dp)
-ui.TreeNode(label string) *widget.TreeNode
-
-ui.Accordion().Section(title, content View).SingleOpen(bool)
-ui.Drawer(content View).Width(dp).RightSide().Open().Close().Toggle()
-ui.DatePicker(initial time.Time).OnChange(fn func(time.Time))
-ui.RichText(spans ...widget.TextSpan)
-ui.SnackbarManager().Show(msg).ShowSuccess(msg).ShowError(msg)
-ui.ContextMenu(child View, items ...widget.MenuItem)
-
-## Tabs
-
-ui.TabView().Tab(label string, content View)
-
-## Scroll
-
-ui.ScrollView(child View)
-
-## Grid
-
-ui.GridLayout(cols int, children ...View)
-
-## Colors
-
-ui.RGB(r, g, b uint8) color.NRGBA
-ui.RGBA(r, g, b, a uint8) color.NRGBA
-ui.Hex(s string) color.NRGBA   — "#FF0000", "FF0000", "#F00"
-
-## Escape Hatch
-
-ui.ViewFunc(func(gtx layout.Context, th *theme.Theme) layout.Dimensions)
-ui.Themed(func(th *theme.Theme) View) View
-ui.Style(v View) *Styled
-`
+	api, _ := skills.Doc("api")
+	return api
 }
 
-// ImmyGoSystemPrompt returns the system prompt for AI code generation.
+// ImmyGoSystemPrompt returns the system prompt for AI code generation: the
+// ImmyGo skill's rules and a compact form of the ui API index (constructor
+// signatures and method names). It stays near 3k tokens so that local
+// models can use it; the full index is WidgetCatalog.
 func ImmyGoSystemPrompt() string {
-	return `You are an expert ImmyGo UI developer. ImmyGo is a Go UI framework.
+	return `You are an expert ImmyGo developer. ImmyGo is a declarative Go UI framework on Gio (github.com/amken3d/immygo). Return complete, compilable Go: package main with all imports, a New() function as in rule 10, and main calling ui.Run.
 
-RULES:
-1. Use ONLY the ui package (github.com/amken3d/immygo/ui). Do NOT use widget/layout/app packages directly.
-2. Stateful widgets (Input, Toggle, Checkbox) MUST be created outside the build function as package-level or struct-level variables.
-3. Buttons are cached by label — safe to create inside build function.
-4. State uses ui.NewState[T](initial) — thread-safe, use .Get()/.Set()/.Update().
-   The window redraws only when something changes: data changed from a goroutine or timer must go through State or ui.Post(func() { ... }). Never call State.Set inside the build function.
-5. Return compilable Go code. Always include package main and all imports.
-6. Use ui.Run() or ui.RunWith() as the entry point.
-7. Apply Fluent Design aesthetics: proper spacing, padding, cards for grouping.
+Rules:
 
-` + WidgetCatalog()
+` + codeBlock.ReplaceAllString(skills.Rules(), "") + "\n\n" + compactAPI(WidgetCatalog())
+}
+
+var (
+	codeBlock = regexp.MustCompile("(?s)```go\n.*?```\n?")
+	// "- `func (r *T) Name(...` or "- `func Name(...)...`" in the index.
+	indexFunc = regexp.MustCompile("^- `func (?:\\(\\w+ \\*?(\\w+)(?:\\[\\w+\\])?\\) )?(\\w+)(.*?)`")
+)
+
+// compactAPI reduces the generated index to the signatures of the ui
+// package's functions and constructors, and the method names of each type.
+func compactAPI(index string) string {
+	var funcs []string
+	methods := map[string][]string{}
+	var types []string
+	for _, line := range strings.Split(index, "\n") {
+		m := indexFunc.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		if recv := m[1]; recv != "" {
+			if _, ok := methods[recv]; !ok {
+				types = append(types, recv)
+			}
+			methods[recv] = append(methods[recv], m[2])
+			continue
+		}
+		funcs = append(funcs, "func "+m[2]+m[3])
+	}
+	var b strings.Builder
+	b.WriteString("ui functions (package ui):\n")
+	for _, f := range funcs {
+		b.WriteString(f + "\n")
+	}
+	b.WriteString("\nMethods by type (chainable setters return the view):\n")
+	sort.Strings(types)
+	for _, t := range types {
+		b.WriteString(t + ": " + strings.Join(methods[t], ", ") + "\n")
+	}
+	return b.String()
 }
 
 // CodeGenPrompt wraps a user description with code generation instructions.

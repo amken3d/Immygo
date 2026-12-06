@@ -28,7 +28,8 @@ func handleCatalog(args json.RawMessage) ToolResult {
 	}
 }
 
-// filterCatalog returns only sections of the catalog that mention the widget.
+// filterCatalog returns the sections of the catalog whose "## " or "### "
+// heading names the widget, and any other line that mentions it.
 func filterCatalog(catalog, widget string) string {
 	widget = strings.ToLower(widget)
 	lines := strings.Split(catalog, "\n")
@@ -36,7 +37,7 @@ func filterCatalog(catalog, widget string) string {
 	var result []string
 	var inSection bool
 	for _, line := range lines {
-		if strings.HasPrefix(line, "## ") {
+		if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ") {
 			inSection = strings.Contains(strings.ToLower(line), widget)
 		}
 		if inSection || strings.Contains(strings.ToLower(line), widget) {

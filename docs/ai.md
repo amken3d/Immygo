@@ -501,22 +501,40 @@ The server communicates via stdio using newline-delimited JSON-RPC 2.0. It expos
 
 | Tool | Input | Description |
 |------|-------|-------------|
-| `immygo_widget_catalog` | `widget?: string` | Returns the full `ui` package API reference, optionally filtered by widget name |
+| `immygo_widget_catalog` | `widget?: string` | Returns the `ui` API index (`skills/immygo/reference/api.md`, generated from the source), optionally filtered by name |
 | `immygo_generate_code` | `description: string` | Generates compilable ImmyGo code from a natural language description |
-| `immygo_search_docs` | `query: string` | Searches `docs/` markdown files for relevant sections |
+| `immygo_search_docs` | `query: string` | Searches the ImmyGo skill (embedded in the binary) and, in a checkout, the `docs/` markdown files |
 
-**Claude Code configuration** (add to `.mcp.json`):
+All three read the knowledge pack in `skills/`: the API index, and the
+rules, recipes and pitfalls of the ImmyGo skill. The code-generation prompt
+is built from the same rules and index.
+
+**Claude Code configuration.** Install the plugin, which includes the
+server (`/plugin marketplace add amken3d/immygo`, then
+`/plugin install immygo@immygo`), or let `immygo agent init` write a
+`.mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "immygo": {
       "command": "go",
-      "args": ["run", "./cmd/immygo", "mcp"]
+      "args": ["run", "github.com/amken3d/immygo/cmd/immygo@v0.1.7", "mcp"]
     }
   }
 }
 ```
+
+### Agent files and docs (`immygo agent init`, `immygo docs`)
+
+```bash
+immygo agent init         # AGENTS.md, CLAUDE.md (@AGENTS.md) and .mcp.json in this module
+immygo docs               # print the ImmyGo skill
+immygo docs api           # the generated ui API index; also: recipes, pitfalls
+```
+
+`agent init` never changes an existing file: it reports it and says what
+to add by hand. `immygo new` writes the same three files.
 
 **Test it:**
 
@@ -543,7 +561,7 @@ immygo new myapp --ai "a file browser" --provider ollama --model codellama
 immygo new myapp --ai "a chat app" --provider anthropic
 ```
 
-The AI generates a complete `main.go` using the `ui` package with proper state management, layout, and event handling.
+The AI generates a complete `main.go` using the `ui` package with proper state management, layout, and event handling. Without `--ai`, the template is a small declarative app with a `New()` function and a `main_test.go` that checks it with `ui.CheckView` and `ui.Layout`.
 
 ### Conversational Dev Mode (`immygo dev --ai`)
 
@@ -638,10 +656,10 @@ Instrumented widgets: VStack, HStack, Text, Button, Input, Toggle, Card, Checkbo
 The `ai` package includes shared prompt templates used by all AI features:
 
 ```go
-// Get the full ui package API reference
+// Get the ui API index, generated from the source
 catalog := ai.WidgetCatalog()
 
-// Get the system prompt for code generation (includes catalog + rules)
+// Get the system prompt for code generation (the skill's rules + the index)
 system := ai.ImmyGoSystemPrompt()
 
 // Wrap a description for code generation

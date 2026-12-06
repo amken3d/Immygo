@@ -52,4 +52,7 @@
 //   - Go-idiomatic: No code generation, no macros, just Go
 package immygo
 
-const Version = "0.1.1"
+// Version is the ImmyGo release, without the leading "v". The CLI, the
+// projects `immygo new` creates and the Claude Code plugin all use it; tests
+// check it against the CHANGELOG and the plugin manifests.
+const Version = "0.1.7"

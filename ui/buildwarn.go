@@ -38,7 +38,7 @@ func beginBuild() { buildWarn.inBuild.Store(true) }
 
 func endBuild() {
 	buildWarn.inBuild.Store(false)
-	if !debugEnabled {
+	if !debugChecksOn() {
 		return
 	}
 	buildWarn.mu.Lock()

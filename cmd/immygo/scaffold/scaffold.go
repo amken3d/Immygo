@@ -7,91 +7,101 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
+	"github.com/amken3d/immygo"
 	"github.com/amken3d/immygo/ai"
+	"github.com/amken3d/immygo/cmd/immygo/agentfiles"
 )
 
-// Run creates a new ImmyGo project with the given name.
-// If aiDescription is non-empty, AI generates the main.go instead of the template.
+// Run creates a new ImmyGo project in the directory name. With
+// aiDescription, the AI writes main.go instead of the template.
 func Run(name, aiDescription string) error {
-	// Sanitize project name
 	name = strings.TrimSpace(name)
-	if name == "" {
-		return fmt.Errorf("project name cannot be empty")
+	base := filepath.Base(name)
+	if !validName.MatchString(base) {
+		return fmt.Errorf("invalid project name %q: use a letter, then letters, digits, - or _", name)
 	}
-
 	absPath, err := filepath.Abs(name)
 	if err != nil {
 		return err
 	}
-
 	if _, err := os.Stat(absPath); err == nil {
 		return fmt.Errorf("directory %q already exists", name)
 	}
 
-	fmt.Printf("\033[36m⟳ Creating project %q...\033[0m\n", name)
-
-	// Create directory structure
-	if err := os.MkdirAll(absPath, 0o755); err != nil {
+	files, err := Files(base)
+	if err != nil {
 		return err
 	}
-
-	// Use base name for display/module purposes
-	displayName := filepath.Base(absPath)
-
-	// Generate main.go
-	var mainGo string
 	if aiDescription != "" {
 		fmt.Printf("\033[36m⟳ Generating code with AI...\033[0m\n")
-		ctx := context.Background()
-		code, err := ai.DefaultAssistant().Chat(ctx, ai.ScaffoldPrompt(displayName, aiDescription))
+		code, err := ai.DefaultAssistant().Chat(context.Background(), ai.ScaffoldPrompt(base, aiDescription))
 		if err != nil {
 			return fmt.Errorf("AI generation failed: %w", err)
 		}
-		mainGo = extractCode(code)
-	} else {
-		mainGo = defaultTemplate(displayName)
+		files["main.go"] = []byte(extractCode(code) + "\n")
+		if !strings.Contains(string(files["main.go"]), "func New() (") {
+			delete(files, "main_test.go") // it calls New()
+		}
 	}
-
-	if err := os.WriteFile(filepath.Join(absPath, "main.go"), []byte(mainGo), 0o644); err != nil {
+	agents, err := agentfiles.Files(immygo.Version)
+	if err != nil {
 		return err
 	}
 
-	// Write go.mod
-	goMod := fmt.Sprintf(`module %s
-
-go 1.24
-
-require (
-	gioui.org v0.9.0
-	github.com/amken3d/immygo v0.1.1
-)
-`, displayName)
-
-	if err := os.WriteFile(filepath.Join(absPath, "go.mod"), []byte(goMod), 0o644); err != nil {
+	fmt.Printf("\033[36m⟳ Creating project %q...\033[0m\n", name)
+	if err := os.MkdirAll(absPath, 0o755); err != nil {
+		return err
+	}
+	for fname, data := range files {
+		if err := os.WriteFile(filepath.Join(absPath, fname), data, 0o644); err != nil {
+			return err
+		}
+	}
+	if _, _, err := agentfiles.Write(absPath, agents); err != nil {
 		return err
 	}
 
-	// Try to run go mod tidy
 	cmd := exec.Command("go", "mod", "tidy")
 	cmd.Dir = absPath
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	_ = cmd.Run() // Best effort
+	_ = cmd.Run() // best effort: offline, the user can run it later
 
 	fmt.Println()
 	fmt.Printf("\033[32m✓ Project %q created!\033[0m\n\n", name)
 	fmt.Println("  Get started:")
 	fmt.Printf("    cd %s\n", name)
-	fmt.Println("    immygo dev")
+	fmt.Println("    go run .        # or: immygo dev")
+	fmt.Println("    go test ./...   # lays the view out without a window")
 	fmt.Println()
-	fmt.Println("  Or run directly:")
-	fmt.Printf("    cd %s\n", name)
-	fmt.Println("    go run .")
+	fmt.Println("  AGENTS.md, CLAUDE.md and .mcp.json tell coding agents how to work on it.")
 	fmt.Println()
-
 	return nil
+}
+
+var validName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
+
+// Files returns the files of a new project called name, other than the
+// agent files: main.go, main_test.go and go.mod.
+func Files(name string) (map[string][]byte, error) {
+	data := struct{ Name, Title string }{name, "Welcome to " + name}
+	files := map[string][]byte{
+		"go.mod": []byte(fmt.Sprintf("module %s\n\ngo 1.26\n\nrequire github.com/amken3d/immygo v%s\n", name, immygo.Version)),
+	}
+	for fname, tmpl := range map[string]string{
+		"main.go":      "templates/main.go.tmpl",
+		"main_test.go": "templates/main_test.go.tmpl",
+	} {
+		b, err := agentfiles.Render(tmpl, data)
+		if err != nil {
+			return nil, err
+		}
+		files[fname] = b
+	}
+	return files, nil
 }
 
 // extractCode pulls Go code from a markdown code block, or returns raw text.
@@ -115,55 +125,4 @@ func extractCode(response string) string {
 		}
 	}
 	return response
-}
-
-func defaultTemplate(name string) string {
-	mainGo := fmt.Sprintf(`package main
-
-import (
-	"fmt"
-
-	"gioui.org/layout"
-
-	"github.com/amken3d/immygo/app"
-	immylayout "github.com/amken3d/immygo/layout"
-	"github.com/amken3d/immygo/theme"
-	"github.com/amken3d/immygo/widget"
-)
-
-var clickCount int
-var btn = widget.NewButton("Click Me!").
-	WithVariant(widget.ButtonPrimary).
-	WithOnClick(func() {
-		clickCount++
-		fmt.Printf("Clicked %%d times\n", clickCount)
-	})
-
-func main() {
-	app.New(%q).
-		WithSize(800, 600).
-		WithLayout(func(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-			return immylayout.Center{}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return immylayout.NewVStack().WithSpacing(20).
-					WithAlignment(immylayout.AlignCenter).
-					Child(func(gtx layout.Context) layout.Dimensions {
-						return widget.H1("Welcome to "+%q).Layout(gtx, th)
-					}).
-					Child(func(gtx layout.Context) layout.Dimensions {
-						return widget.Body("Get started by editing main.go").Layout(gtx, th)
-					}).
-					Child(func(gtx layout.Context) layout.Dimensions {
-						return btn.Layout(gtx, th)
-					}).
-					Child(func(gtx layout.Context) layout.Dimensions {
-						msg := fmt.Sprintf("Clicks: %%d", clickCount)
-						return widget.Caption(msg).Layout(gtx, th)
-					}).
-					Layout(gtx)
-			})
-		}).
-		Run()
-}
-`, name, name)
-	return mainGo
 }

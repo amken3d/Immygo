@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"os"
 	"sync/atomic"
 )
 
@@ -20,7 +19,7 @@ var (
 // debug-mode lifecycle detector can count constructions per frame. No-op
 // when IMMYGO_DEBUG is unset.
 func markStatefulCtor() {
-	if !debugEnabled {
+	if !debugChecksOn() {
 		return
 	}
 	statefulCtorThisFrame.Add(1)
@@ -31,7 +30,7 @@ func markStatefulCtor() {
 // of frames, those widgets reset their state every frame and are likely
 // a bug. We warn once.
 func debugCheckLifecycle() {
-	if !debugEnabled {
+	if !debugChecksOn() {
 		return
 	}
 	frame := statefulLifecycleFrame.Add(1)
@@ -45,7 +44,7 @@ func debugCheckLifecycle() {
 	if statefulLifecycleWarned.Swap(true) {
 		return
 	}
-	fmt.Fprintf(os.Stderr,
+	fmt.Fprintf(buildWarnOut,
 		"\n[IMMYGO_DEBUG] WARNING: %d stateful widget(s) constructed during frame %d.\n"+
 			"Stateful widgets (Dropdown, ContextMenu, Toggle, Slider, Input/Password,\n"+
 			"Checkbox, RadioGroup, DatePicker, Accordion, DataGrid, Tree, Drawer, Dialog,\n"+
