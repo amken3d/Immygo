@@ -19,20 +19,6 @@ func allTools() []ToolDef {
 			}`),
 		},
 		{
-			Name:        "immygo_generate_code",
-			Description: "Generates ImmyGo UI code from a natural language description using local AI.",
-			InputSchema: json.RawMessage(`{
-				"type": "object",
-				"properties": {
-					"description": {
-						"type": "string",
-						"description": "Natural language description of the UI to generate"
-					}
-				},
-				"required": ["description"]
-			}`),
-		},
-		{
 			Name:        "immygo_search_docs",
 			Description: "Searches ImmyGo documentation files for relevant sections.",
 			InputSchema: json.RawMessage(`{
@@ -54,8 +40,6 @@ func dispatch(name string, args json.RawMessage) ToolResult {
 	switch name {
 	case "immygo_widget_catalog":
 		return handleCatalog(args)
-	case "immygo_generate_code":
-		return handleCodeGen(args)
 	case "immygo_search_docs":
 		return handleSearchDocs(args)
 	default:

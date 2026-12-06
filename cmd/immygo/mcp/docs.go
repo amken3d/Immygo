@@ -4,11 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
-	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 
+	"github.com/amken3d/immygo/docs"
 	"github.com/amken3d/immygo/skills"
 )
 
@@ -25,14 +23,10 @@ func handleSearchDocs(args json.RawMessage) ToolResult {
 		}
 	}
 
-	// The skill is embedded, so it is always searched; docs/ only when the
-	// source tree is at hand (go run, or the CLI started in a checkout).
+	// The skill and the docs pages are both embedded in the binary.
 	var parts []string
-	if r := searchSkill(a.Query); r != "" {
-		parts = append(parts, r)
-	}
-	if docsDir := docsDirFunc(); docsDir != "" {
-		if r := searchDocs(docsDir, a.Query); r != "" {
+	for _, r := range []string{searchSkill(a.Query), searchDocs(docs.FS, a.Query)} {
+		if r != "" {
 			parts = append(parts, r)
 		}
 	}
@@ -47,9 +41,6 @@ func handleSearchDocs(args json.RawMessage) ToolResult {
 		Content: []ContentBlock{TextContent(results)},
 	}
 }
-
-// docsDirFunc finds docs/; tests replace it.
-var docsDirFunc = findDocsDir
 
 // searchSkill searches the embedded ImmyGo skill. The API index is filtered
 // line by line, like immygo_widget_catalog; other files by section.
@@ -78,36 +69,12 @@ func searchSkill(query string) string {
 	return strings.Join(results, "\n\n")
 }
 
-// findDocsDir locates the docs/ directory relative to the module root.
-func findDocsDir() string {
-	// Try relative to the binary's source.
-	_, thisFile, _, ok := runtime.Caller(0)
-	if ok {
-		// thisFile is cmd/immygo/mcp/docs.go, walk up to module root.
-		root := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
-		docsDir := filepath.Join(root, "docs")
-		if info, err := os.Stat(docsDir); err == nil && info.IsDir() {
-			return docsDir
-		}
-	}
-
-	// Try current working directory.
-	if cwd, err := os.Getwd(); err == nil {
-		docsDir := filepath.Join(cwd, "docs")
-		if info, err := os.Stat(docsDir); err == nil && info.IsDir() {
-			return docsDir
-		}
-	}
-
-	return ""
-}
-
-// searchDocs searches all .md files in the docs directory for the query.
-func searchDocs(docsDir, query string) string {
+// searchDocs searches the documentation pages in fsys for the query.
+func searchDocs(fsys fs.FS, query string) string {
 	query = strings.ToLower(query)
 	var results []string
 
-	entries, err := os.ReadDir(docsDir)
+	entries, err := fs.ReadDir(fsys, ".")
 	if err != nil {
 		return ""
 	}
@@ -117,7 +84,7 @@ func searchDocs(docsDir, query string) string {
 			continue
 		}
 
-		data, err := os.ReadFile(filepath.Join(docsDir, entry.Name()))
+		data, err := fs.ReadFile(fsys, entry.Name())
 		if err != nil {
 			continue
 		}

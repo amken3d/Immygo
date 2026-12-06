@@ -45,11 +45,14 @@ GOOS=js GOARCH=wasm go build ./examples/...
 1. Move the CHANGELOG's `## Unreleased` entries under `## vX.Y.Z (date)`.
 2. Set `Version` in `immygo.go` to `X.Y.Z`.
 3. Set the same version in `.claude-plugin/plugin.json` (`version` and the
-   MCP server's `cmd/immygo@vX.Y.Z`), in `.claude-plugin/marketplace.json`
-   and in the `.mcp.json` example in `docs/ai.md`. Tests fail until the
-   CHANGELOG, `immygo.Version`, the manifests and `docs/ai.md` agree.
+   MCP server's `cmd/immygo@vX.Y.Z`), in `.claude-plugin/marketplace.json`,
+   in the `.mcp.json` example in `docs/ai.md` and in `server.json`
+   (`version` and the image tag). Tests fail until the CHANGELOG,
+   `immygo.Version`, the manifests, `docs/ai.md` and `server.json` agree.
 4. Once that is merged, tag master: `git tag -a vX.Y.Z -m "ImmyGo vX.Y.Z"`,
-   then push the tag.
+   then push the tag. The tag's `mcp-image` workflow pushes the MCP
+   server's image to `ghcr.io/amken3d/immygo` and publishes `server.json`
+   to the MCP Registry; check that it passed.
 5. Create the GitHub Release from the tag, with the CHANGELOG's section as
    its notes:
    `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file notes.md --latest`.
