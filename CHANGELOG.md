@@ -4,6 +4,13 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ## Unreleased
 
+### Added
+
+- `ui.CheckView` lays a view out for a number of frames with the
+  `IMMYGO_DEBUG` checks on and returns their warnings, so a test can assert
+  that a view creates no stateful widgets in its build function and does not
+  change a `State` while building. Needs no window or GPU.
+
 ### Changed
 
 - The README's GPUI comparison shows the two benchmark apps side by side

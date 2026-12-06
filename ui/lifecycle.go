@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"os"
 	"sync/atomic"
 )
 
@@ -45,7 +44,7 @@ func debugCheckLifecycle() {
 	if statefulLifecycleWarned.Swap(true) {
 		return
 	}
-	fmt.Fprintf(os.Stderr,
+	fmt.Fprintf(buildWarnOut,
 		"\n[IMMYGO_DEBUG] WARNING: %d stateful widget(s) constructed during frame %d.\n"+
 			"Stateful widgets (Dropdown, ContextMenu, Toggle, Slider, Input/Password,\n"+
 			"Checkbox, RadioGroup, DatePicker, Accordion, DataGrid, Tree, Drawer, Dialog,\n"+
