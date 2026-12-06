@@ -108,8 +108,7 @@ instead:
 { "mcpServers": { "immygo": { "command": "immygo", "args": ["mcp"] } } }
 ```
 
-From the next release, the guide is also on the web for agents that read
-URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
+The guide is also on the web for agents that read URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
 
 ## ImmyGo and GPUI
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -75,5 +76,23 @@ func TestPluginVersionsAgree(t *testing.T) {
 	}
 	if !reflect.DeepEqual(project.MCPServers["immygo"], server) {
 		t.Errorf("new projects' .mcp.json runs %+v, the plugin runs %+v", project.MCPServers["immygo"], server)
+	}
+}
+
+// docs/ai.md shows the MCP server's .mcp.json entry; it pins the current
+// release too.
+func TestDocsPinCurrentRelease(t *testing.T) {
+	data, err := os.ReadFile("docs/ai.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pins := regexp.MustCompile(`cmd/immygo@v[0-9.]+`).FindAllString(string(data), -1)
+	if len(pins) == 0 {
+		t.Fatal("docs/ai.md pins no release of cmd/immygo")
+	}
+	for _, p := range pins {
+		if p != "cmd/immygo@v"+immygo.Version {
+			t.Errorf("docs/ai.md pins %s, want cmd/immygo@v%s", p, immygo.Version)
+		}
 	}
 }
