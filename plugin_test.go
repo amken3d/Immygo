@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/amken3d/immygo"
@@ -94,5 +95,44 @@ func TestDocsPinCurrentRelease(t *testing.T) {
 		if p != "cmd/immygo@v"+immygo.Version {
 			t.Errorf("docs/ai.md pins %s, want cmd/immygo@v%s", p, immygo.Version)
 		}
+	}
+}
+
+// server.json is the MCP Registry entry. It names the Docker image of this
+// release, and the image's label must carry the same server name, or the
+// registry refuses it.
+func TestRegistryEntryMatchesRelease(t *testing.T) {
+	var entry struct {
+		Name     string `json:"name"`
+		Version  string `json:"version"`
+		Packages []struct {
+			RegistryType string `json:"registryType"`
+			Identifier   string `json:"identifier"`
+			Transport    struct {
+				Type string `json:"type"`
+			} `json:"transport"`
+		} `json:"packages"`
+	}
+	readJSON(t, "server.json", &entry)
+	if entry.Name != "io.github.amken3d/immygo" {
+		t.Errorf("name = %q", entry.Name)
+	}
+	if entry.Version != immygo.Version {
+		t.Errorf("version = %q, want %q (immygo.Version)", entry.Version, immygo.Version)
+	}
+	if len(entry.Packages) != 1 {
+		t.Fatalf("%d packages, want 1", len(entry.Packages))
+	}
+	p := entry.Packages[0]
+	if want := "ghcr.io/amken3d/immygo:" + immygo.Version; p.RegistryType != "oci" || p.Identifier != want || p.Transport.Type != "stdio" {
+		t.Errorf("package = %+v, want oci %s over stdio", p, want)
+	}
+
+	dockerfile, err := os.ReadFile("Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if label := `LABEL io.modelcontextprotocol.server.name="` + entry.Name + `"`; !strings.Contains(string(dockerfile), label) {
+		t.Errorf("Dockerfile lacks %s", label)
 	}
 }

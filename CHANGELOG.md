@@ -15,6 +15,15 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   `immygo new myapp --ai "..."`, which works as before; in Go code, use
   `ai.GenerateCode`.
 
+### Added
+
+- A container image of the MCP server (`Dockerfile`) and its MCP Registry
+  entry (`server.json`). From the next release, each release tag pushes
+  the image to `ghcr.io/amken3d/immygo` and lists the server in the
+  official MCP Registry as `io.github.amken3d/immygo`, so MCP clients
+  and directories can find it. Run it with
+  `docker run -i --rm ghcr.io/amken3d/immygo:<version>`.
+
 ### Changed
 
 - ImmyGo is described as a lightweight alternative to Electron and Tauri in

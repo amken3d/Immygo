@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.amken3d/immygo",
+  "title": "ImmyGo",
+  "description": "API index and docs search for ImmyGo, a lightweight alternative to Electron and Tauri",
+  "repository": {
+    "url": "https://github.com/amken3d/immygo",
+    "source": "github"
+  },
+  "websiteUrl": "https://immygo.app",
+  "version": "0.1.8",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/amken3d/immygo:0.1.8",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Only what `go build ./cmd/immygo` needs.
+*
+!go.mod
+!go.sum
+!*.go
+!ai/
+!cmd/
+!docs/
+!skills/
+!theme/

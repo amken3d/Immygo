@@ -1,0 +1,97 @@
+name: mcp-image
+
+# The MCP server's container image (Dockerfile) and its MCP Registry entry
+# (server.json).
+# - Pull requests: build the image and check it answers over stdio.
+# - Release tags (vX.Y.Z): also push it to ghcr.io/amken3d/immygo:X.Y.Z and
+#   :latest, then publish server.json to registry.modelcontextprotocol.io.
+
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/amken3d/immygo
+  # https://github.com/modelcontextprotocol/registry/releases
+  MCP_PUBLISHER_VERSION: v1.8.23
+  MCP_PUBLISHER_SHA256: d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io (tags only)
+      id-token: write # log in to the MCP Registry as io.github.amken3d (tags only)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build for this runner
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: immygo-mcp:test
+
+      - name: Check it answers over stdio with no network
+        run: |
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"immygo_search_docs","arguments":{"query":"CheckView"}}}' \
+            | timeout 30 docker run -i --rm --network none immygo-mcp:test > out.jsonl
+          cat out.jsonl
+          grep -q '"immygo_widget_catalog"' out.jsonl
+          grep -q 'testing.md' out.jsonl
+
+      - name: Check the tag matches server.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$(jq -r .version server.json)" = "$version" || { echo "::error::server.json version is not $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Log in to ghcr.io
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the image
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ env.IMAGE }}:latest
+
+      - name: Check the image is public
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          docker logout ghcr.io
+          docker manifest inspect "$IMAGE:$VERSION" > /dev/null || {
+            echo "::error::$IMAGE is not public, so the MCP Registry cannot pull it. Make it public at https://github.com/users/amken3d/packages/container/immygo/settings, then re-run this job."
+            exit 1
+          }
+
+      - name: Publish to the MCP Registry
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          curl -sSfL -o mcp-publisher.tgz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$MCP_PUBLISHER_SHA256  mcp-publisher.tgz" | sha256sum -c -
+          tar xzf mcp-publisher.tgz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
