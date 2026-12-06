@@ -49,7 +49,11 @@ fi
 # the without arm cannot find it by reading ImmyGo's source. The with arm
 # gets the pack through `immygo agent init` and --plugin-dir.
 src=$(mktemp -d)
-trap 'rm -rf "$src"' EXIT
+bin=$(mktemp -d)
+trap 'rm -rf "$src" "$bin"' EXIT
+# The CLI and the scorer are built here, once: `go run` of a path in this
+# repository does not work from inside an app's module.
+(cd "$repo" && go build -o "$bin/immygo" ./cmd/immygo && go build -o "$bin/score" evals/score.go)
 git -C "$repo" ls-files -z | (cd "$repo" && xargs -0 cp --parents -t "$src" 2>/dev/null) || true
 rm -rf "$src/AGENTS.md" "$src/.claude-plugin" "$src/evals" "$src/docs/superpowers"
 find "$src/skills/immygo" "$src/skills/templates" -type f -exec truncate -s 0 {} +
@@ -68,12 +72,12 @@ for t in "${tasks[@]}"; do
 				--setting-sources project,local)
 			if [[ -n $model ]]; then args+=(--model "$model"); fi
 			if [[ $arm == with ]]; then
-				(cd "$d" && go run "$repo/cmd/immygo" agent init >/dev/null)
+				(cd "$d" && "$bin/immygo" agent init >/dev/null)
 				args+=(--plugin-dir "$repo")
 			fi
 			echo "== $t / $arm / run $r ($d)" >&2
 			(cd "$d" && timeout 900 claude "${args[@]}" >"$d/.transcript.json" 2>"$d/.claude.err") || true
-			go run "$repo/evals/score.go" "$d" "$repo/evals/tasks/$t" "$arm" "$r" | tee -a "$results"
+			"$bin/score" "$d" "$repo/evals/tasks/$t" "$arm" "$r" | tee -a "$results"
 			if [[ $keep == 1 ]]; then echo "   kept $d" >&2; else rm -rf "$d"; fi
 		done
 	done
@@ -84,8 +88,7 @@ awk -F'\t' -v n="$runs" '
 	{ k = $1 "\t" $2; for (i = 4; i <= 7; i++) pass[k, i] += $i; keys[k] = 1
 	  for (i = 4; i <= 7; i++) tot[$2, i] += $i; cnt[$2]++ }
 	END {
-		printf "task\tarm\tbuild\tvet\tui\tcheck\t(passes out of %d)\n", n
 		for (k in keys) printf "%s\t%d\t%d\t%d\t%d\n", k, pass[k, 4], pass[k, 5], pass[k, 6], pass[k, 7]
 		for (a in cnt) printf "TOTAL\t%s\t%d\t%d\t%d\t%d\t(out of %d)\n", a, tot[a, 4], tot[a, 5], tot[a, 6], tot[a, 7], cnt[a]
-	}' "$results" | sort | column -t -s $'\t'
+	}' "$results" | sort | { printf 'task\tarm\tbuild\tvet\tui\tcheck\t(passes out of %s)\n' "$runs"; cat; } | column -t -s $'\t'
 rm -f "$results"
