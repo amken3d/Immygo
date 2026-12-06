@@ -3,10 +3,11 @@
 # puts the two recordings side by side, labelled, as an MP4 with a PNG
 # poster:
 #
-#   ./record.sh OUTDIR        # writes OUTDIR/uibench-side-by-side.{mp4,png}
+#   ./record.sh OUTDIR        # writes OUTDIR/uibench-side-by-side.{mp4,png,gif}
 #
 # The halves are shown at 30 fps to keep the file small (the apps run at
-# 60). Each app is recorded on its own, one after the other, so neither slows
+# 60). The GIF, for the README, shows 3 s of each scene at real speed, 10
+# fps, 800 px wide. Each app is recorded on its own, one after the other, so neither slows
 # the other down. Both run the same scripted scenes for SECS seconds each,
 # so the two halves stay in step. Needs an X11 session (the windows open
 # on the current display for about 30 seconds each), ffmpeg, xwininfo,
@@ -57,4 +58,12 @@ graph="[0:v]fps=30,scale=720:-2,drawtext=$label:text='ImmyGo (Go)'[a];[1:v]fps=3
 ffmpeg -hide_banner -loglevel error -y -i "$tmp/immygo.mkv" -i "$tmp/gpui.mkv" -filter_complex "$graph" -map '[v]' \
 	-c:v libx264 -crf 32 -preset slow -movflags +faststart -an "$out/uibench-side-by-side.mp4"
 ffmpeg -hide_banner -loglevel error -y -ss 1.5 -i "$out/uibench-side-by-side.mp4" -frames:v 1 "$out/uibench-side-by-side.png"
+cuts='' ins=''
+for i in 0 1 2 3; do
+	cuts+="[0:v]trim=$((i * secs + 1)):$((i * secs + 4)),setpts=PTS-STARTPTS[s$i];"
+	ins+="[s$i]"
+done
+ffmpeg -hide_banner -loglevel error -y -i "$out/uibench-side-by-side.mp4" -filter_complex \
+	"${cuts}${ins}concat=n=4,fps=10,scale=800:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
+	"$out/uibench-side-by-side.gif"
 ls -l "$out"/uibench-side-by-side.*

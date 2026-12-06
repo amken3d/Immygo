@@ -4,6 +4,14 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ## Unreleased
 
+### Changed
+
+- The README's GPUI comparison shows the two benchmark apps side by side
+  (`assets/uibench-side-by-side.gif`, made by `benchmarks/uibench/record.sh`);
+  the live-data GIF moves to the Examples section.
+
+## v0.1.7 (2026-12-06)
+
 This release changes how and when ImmyGo draws. Most apps need no changes,
 but read **Behaviour changes** before upgrading: apps that update plain
 variables from goroutines, and layouts that relied on text fields or cards
