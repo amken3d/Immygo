@@ -32,3 +32,6 @@ benchmarks/uibench/gpui-app/target/
 
 # Brainstorming mockups
 .superpowers/
+
+# Test coverage
+coverage.out

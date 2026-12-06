@@ -30,6 +30,15 @@ jobs:
       - run: go version
       - run: go build ./...
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -coverprofile=coverage.out ./...
+      # Coverage goes to Codecov once, from the newest Go (codecov.yml says
+      # what counts). Without the CODECOV_TOKEN secret the upload is skipped.
+      - name: Upload coverage
+        if: matrix.go == 'stable'
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.out
+          fail_ci_if_error: false
       - name: Build the examples for the browser
         run: GOOS=js GOARCH=wasm go build ./examples/...
