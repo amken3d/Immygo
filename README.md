@@ -198,6 +198,16 @@ Apart from the GPUI comparison, the GIFs in this README are recorded offscreen b
 
 ImmyGo can be used to build dashboards, apps and screens for devices.
 
+[Pingo](https://github.com/amken3d/Pingo), a pin selector for Raspberry Pi
+Pico boards with conflict detection and an AI assistant, is written with
+ImmyGo's `ui` package:
+
+<p align="center">
+  <img src="assets/pingo.webp" alt="Pingo: the Raspberry Pi Pico's pin header with each pin's functions, peripheral buttons, and an AI pin assistant" width="900">
+</p>
+
+In bmxos, a pick-and-place machine's macro editor is ImmyGo's node canvas:
+
 <table>
   <tr>
     <td width="58%"><img src="assets/bmxos/macro-editor.webp" alt="The pick-and-place machine's macro editor: a palette of machine nodes, and a macro that homes only if needed, asks whether the board is clear, then runs the job-start block"></td>
@@ -209,7 +219,7 @@ ImmyGo can be used to build dashboards, apps and screens for devices.
   </tr>
 </table>
 
-Screens rendered in software from the shipping code, with sample data.
+The bmxos screens are rendered in software from the shipping code, with sample data.
 
 ## Documentation
 
