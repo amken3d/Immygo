@@ -20,6 +20,8 @@ build/
 
 # AI assistant config
 CLAUDE.md
+# ...except the template that `immygo new` and `immygo agent init` write.
+!/skills/templates/CLAUDE.md
 
 /graph.json
 
