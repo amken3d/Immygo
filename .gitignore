@@ -17,17 +17,10 @@ build/
 
 # WASM build artifacts
 /website-wasm/
-website/static/showcase/
 
 # AI assistant config
 CLAUDE.md
 
-# Hugo website build artifacts
-website/public/
-website/resources/
-website/node_modules/
-website/.hugo_build.lock
-website/package-lock.json
 /graph.json
 
 # uibench outputs
