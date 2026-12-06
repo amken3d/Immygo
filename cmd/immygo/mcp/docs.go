@@ -3,10 +3,13 @@ package mcp
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/amken3d/immygo/skills"
 )
 
 type searchDocsArgs struct {
@@ -22,15 +25,18 @@ func handleSearchDocs(args json.RawMessage) ToolResult {
 		}
 	}
 
-	docsDir := findDocsDir()
-	if docsDir == "" {
-		return ToolResult{
-			Content: []ContentBlock{TextContent("docs directory not found")},
-			IsError: true,
+	// The skill is embedded, so it is always searched; docs/ only when the
+	// source tree is at hand (go run, or the CLI started in a checkout).
+	var parts []string
+	if r := searchSkill(a.Query); r != "" {
+		parts = append(parts, r)
+	}
+	if docsDir := docsDirFunc(); docsDir != "" {
+		if r := searchDocs(docsDir, a.Query); r != "" {
+			parts = append(parts, r)
 		}
 	}
-
-	results := searchDocs(docsDir, a.Query)
+	results := strings.Join(parts, "\n\n")
 	if results == "" {
 		return ToolResult{
 			Content: []ContentBlock{TextContent("no results found for: " + a.Query)},
@@ -40,6 +46,36 @@ func handleSearchDocs(args json.RawMessage) ToolResult {
 	return ToolResult{
 		Content: []ContentBlock{TextContent(results)},
 	}
+}
+
+// docsDirFunc finds docs/; tests replace it.
+var docsDirFunc = findDocsDir
+
+// searchSkill searches the embedded ImmyGo skill. The API index is filtered
+// line by line, like immygo_widget_catalog; other files by section.
+func searchSkill(query string) string {
+	q := strings.ToLower(query)
+	var results []string
+	_ = fs.WalkDir(skills.FS, "immygo", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".md") {
+			return err
+		}
+		data, err := skills.FS.ReadFile(path)
+		if err != nil || !strings.Contains(strings.ToLower(string(data)), q) {
+			return err
+		}
+		var found string
+		if strings.HasSuffix(path, "/api.md") {
+			found = filterCatalog(string(data), q)
+		} else {
+			found = extractSections(string(data), q)
+		}
+		if found != "" {
+			results = append(results, fmt.Sprintf("--- skill: %s ---\n%s", path, found))
+		}
+		return nil
+	})
+	return strings.Join(results, "\n\n")
 }
 
 // findDocsDir locates the docs/ directory relative to the module root.
@@ -109,7 +145,7 @@ func extractSections(content, query string) string {
 	var sectionHasMatch bool
 
 	for _, line := range lines {
-		if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "# ") {
+		if strings.HasPrefix(line, "#") { // any heading starts a section
 			if sectionHasMatch && len(section) > 0 {
 				results = append(results, strings.Join(section, "\n"))
 			}
