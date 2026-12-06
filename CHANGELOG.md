@@ -10,9 +10,34 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   `IMMYGO_DEBUG` checks on and returns their warnings, so a test can assert
   that a view creates no stateful widgets in its build function and does not
   change a `State` while building. Needs no window or GPU.
+- A knowledge pack for AI coding agents in `skills/`: the ImmyGo skill
+  (`skills/immygo/SKILL.md`: ten rules, workflow, lookup), recipes, pitfalls,
+  and an index of the `ui` API generated from the source
+  (`go generate ./skills`). Tests fail when the index is stale, and every Go
+  block in the skill is compiled and vetted.
+- A Claude Code plugin: the repository is its own marketplace
+  (`/plugin marketplace add amken3d/immygo`, `/plugin install immygo@immygo`),
+  with the skill and the ImmyGo MCP server.
+- `immygo agent init` writes `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`) and
+  `.mcp.json` into the current module; it never overwrites a file.
+- `immygo docs [api|recipes|pitfalls]` prints the skill.
+- `AGENTS.md` at the repository root for agents working on ImmyGo itself.
 
 ### Changed
 
+- `immygo new` creates a declarative `ui` app with a `New()` function and a
+  `main_test.go` that checks it with `ui.CheckView`, requires Go 1.26 and the
+  current ImmyGo release (it pinned v0.1.1 and Gio v0.9.0), and writes the
+  agent files. Project names must start with a letter and use only letters,
+  digits, `-` and `_`.
+- The MCP server's `immygo_widget_catalog`, `ai.WidgetCatalog()` and the
+  code-generation prompt (`ai.ImmyGoSystemPrompt()`, used by `immygo new --ai`
+  and `immygo_generate_code`) use the generated API index and the skill's
+  rules instead of a hand-written catalogue.
+- `immygo_search_docs` also searches the skill, and works without a `docs/`
+  directory (as after `go install`).
+- `immygo version` prints the release (`immygo.Version`, now checked against
+  this CHANGELOG); it printed 0.1.1.
 - The README's GPUI comparison shows the two benchmark apps side by side
   (`assets/uibench-side-by-side.gif`, made by `benchmarks/uibench/record.sh`);
   the live-data GIF moves to the Examples section.

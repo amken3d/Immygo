@@ -70,6 +70,44 @@ System packages:
 - **macOS:** `xcode-select --install`
 - **Windows:** none
 
+## Using ImmyGo with AI coding agents
+
+ImmyGo ships a knowledge pack for coding agents: the rules that keep an
+ImmyGo app correct, recipes, pitfalls and an API index generated from the
+source. Every Go example in it is compiled by the tests.
+
+**Claude Code.** Install the plugin (the skill plus the ImmyGo MCP server):
+
+```
+/plugin marketplace add amken3d/immygo
+/plugin install immygo@immygo
+```
+
+**Any agent.** In your module's root, write `AGENTS.md` (the rules and how
+to run and test the app), a `CLAUDE.md` that imports it, and a `.mcp.json`
+for the MCP server. Existing files are never overwritten. `immygo docs`
+prints the full guide for agents that can run commands:
+
+```bash
+go install github.com/amken3d/immygo/cmd/immygo@latest
+immygo agent init
+immygo docs              # the skill; also: immygo docs api | recipes | pitfalls
+```
+
+`immygo new myapp` writes the same files into a new project, with a test
+that lays the view out without a window.
+
+The MCP server in `.mcp.json` runs through `go run`, so its first start
+downloads and builds ImmyGo. With the CLI installed, point it at the binary
+instead:
+
+```json
+{ "mcpServers": { "immygo": { "command": "immygo", "args": ["mcp"] } } }
+```
+
+From the next release, the guide is also on the web for agents that read
+URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
+
 ## ImmyGo and GPUI
 
 [GPUI](https://www.gpui.rs) is the Rust framework behind the Zed editor and a good yardstick for a GPU-rendered UI. We wrote the same four-scene app in both and ran them on one machine.
@@ -123,8 +161,10 @@ ImmyGo ships a CLI that can scaffold and edit apps from a description, using a l
 ```bash
 immygo new myapp --ai "a todo list with add and delete"   # scaffold from a description
 immygo dev --ai ./myapp/                                   # live reload plus an AI assistant
-immygo mcp                                                 # API reference for Claude Code, Cursor
+immygo mcp                                                 # API reference and docs search for agents
 ```
+
+For agents that write ImmyGo code, see [Using ImmyGo with AI coding agents](#using-immygo-with-ai-coding-agents).
 
 See the [AI guide](docs/ai.md).
 
@@ -167,7 +207,5 @@ MIT
 
 ## Development notes
 
-This project was built with significant AI assistance (primarily Claude Code by Anthropic) for code generation, documentation, and scaffolding. 
+This project was built with significant AI assistance (primarily Claude Code by Anthropic) for code generation, documentation, and scaffolding.
 ImmyGo itself is designed to be AI-first, so this is consistent with the project's own philosophy rather than something to hide.
-
-
