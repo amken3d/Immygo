@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/wordmark-dark.svg">
+    <img src="assets/logo/wordmark-light.svg" alt="ImmyGo" height="56">
+  </picture>
+</p>
+
 # ImmyGo
 
 **GPU-rendered desktop UI for Go. Declarative code, builds in seconds, one small binary.**
