@@ -1,0 +1,19 @@
+{
+  "name": "immygo",
+  "displayName": "ImmyGo",
+  "version": "0.1.7",
+  "description": "Build Go desktop and web GUIs with ImmyGo: the ImmyGo skill and the immygo MCP server.",
+  "author": {
+    "name": "Amken USA"
+  },
+  "homepage": "https://immygo.app",
+  "repository": "https://github.com/amken3d/immygo",
+  "license": "MIT",
+  "keywords": ["go", "gui", "gio", "immygo"],
+  "mcpServers": {
+    "immygo": {
+      "command": "go",
+      "args": ["run", "github.com/amken3d/immygo/cmd/immygo@v0.1.7", "mcp"]
+    }
+  }
+}
