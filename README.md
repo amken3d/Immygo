@@ -7,6 +7,10 @@
 
 # ImmyGo
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/amken3d/immygo.svg)](https://pkg.go.dev/github.com/amken3d/immygo)
+[![test](https://github.com/amken3d/immygo/actions/workflows/test.yml/badge.svg)](https://github.com/amken3d/immygo/actions/workflows/test.yml)
+[![codecov](https://codecov.io/gh/amken3d/immygo/graph/badge.svg)](https://codecov.io/gh/amken3d/immygo)
+
 **A lightweight alternative to Electron and Tauri: GPU-rendered desktop apps in one small native binary with no browser inside, and the same app on the web as WebAssembly. Written in Go.**
 
 ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes.
