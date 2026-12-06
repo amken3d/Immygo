@@ -25,11 +25,14 @@ var scrollList = giowidget.List{List: layout.List{Axis: layout.Vertical}}
 // Title is the showcase window's title.
 const Title = "ImmyGo Showcase"
 
+// Main runs the showcase in a window. It blocks until the window closes.
+func Main() {
+	build, themeRef := New()
+	ui.Run(Title, build, ui.Size(960, 720), ui.WithThemeRef(themeRef))
+}
+
 // New builds the showcase and returns its build function and the ThemeRef
-// its theme picker switches. Run it with:
-//
-//	build, themeRef := showcase.New()
-//	ui.Run(showcase.Title, build, ui.Size(960, 720), ui.WithThemeRef(themeRef))
+// its theme picker switches. Main shows how to run it.
 //
 // Call New once per process: the showcase keeps its scroll position in a
 // package-level variable.

@@ -3,12 +3,6 @@
 // import. The app itself lives in the showcase package.
 package main
 
-import (
-	"github.com/amken3d/immygo/examples/ui-showcase/showcase"
-	"github.com/amken3d/immygo/ui"
-)
+import "github.com/amken3d/immygo/examples/ui-showcase/showcase"
 
-func main() {
-	build, themeRef := showcase.New()
-	ui.Run(showcase.Title, build, ui.Size(960, 720), ui.WithThemeRef(themeRef))
-}
+func main() { showcase.Main() }
