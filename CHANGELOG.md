@@ -23,17 +23,30 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 - `immygo docs [api|recipes|pitfalls]` prints the skill.
 - `AGENTS.md` at the repository root for agents working on ImmyGo itself.
 
+### Behaviour changes
+
+- **`immygo new` writes a different project.** The template is a declarative
+  `ui` app with a `New()` function and a `main_test.go` that checks it with
+  `ui.CheckView`; `go.mod` requires Go 1.26 and the current ImmyGo release
+  (it pinned v0.1.1 and Gio v0.9.0); `AGENTS.md`, `CLAUDE.md` and
+  `.mcp.json` are written too. Project names must start with a letter and
+  use only letters, digits, `-` and `_`.
+  *Migration:* nothing for existing projects. Scripts that pass names with
+  dots or spaces must rename.
+- **AI catalogue and prompt.** `ai.WidgetCatalog()` and the MCP tool
+  `immygo_widget_catalog` return the index generated from the `ui` source
+  instead of the hand-written catalogue. `ai.ImmyGoSystemPrompt()` (used by
+  `immygo new --ai`, `immygo dev --ai` and `immygo_generate_code`) is built
+  from the skill's rules and a compact form of that index, about 10 KB.
+  *Migration:* code that parses either string must follow the new format
+  (markdown: `## Functions`, `### type X`, one `` - `func ...` `` line each).
+- **Local models get an 8192-token context.** Yzma's default context grows
+  from 4096 to 8192 tokens and Ollama requests set `num_ctx` 8192, so the
+  prompt and a reply fit. This uses more memory for the model's cache.
+  *Migration:* pass a context size to `ai.NewYzmaProvider` to keep 4096.
+
 ### Changed
 
-- `immygo new` creates a declarative `ui` app with a `New()` function and a
-  `main_test.go` that checks it with `ui.CheckView`, requires Go 1.26 and the
-  current ImmyGo release (it pinned v0.1.1 and Gio v0.9.0), and writes the
-  agent files. Project names must start with a letter and use only letters,
-  digits, `-` and `_`.
-- The MCP server's `immygo_widget_catalog`, `ai.WidgetCatalog()` and the
-  code-generation prompt (`ai.ImmyGoSystemPrompt()`, used by `immygo new --ai`
-  and `immygo_generate_code`) use the generated API index and the skill's
-  rules instead of a hand-written catalogue.
 - `immygo_search_docs` also searches the skill, and works without a `docs/`
   directory (as after `go install`).
 - `immygo version` prints the release (`immygo.Version`, now checked against
