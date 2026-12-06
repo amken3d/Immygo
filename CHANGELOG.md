@@ -65,6 +65,8 @@ sizing to their content, can look different.
   next frame and redraws. Use it to change plain variables or call view and
   widget methods from goroutines; those methods are not goroutine-safe.
 - `ui.Invalidate()` and `ui.ContinuousRedraw()`.
+- `ui.Layout(gtx, theme, view)`: lays out a view in your own Gio event
+  loop or offscreen, without `ui.Run`.
 - `IMMYGO_FRAMESTATS=1` prints frames drawn per second; an idle app prints 0.
 - `IMMYGO_DEBUG=1` warns when the build function changes a `State` frame
   after frame, which keeps the window redrawing.
@@ -77,6 +79,8 @@ sizing to their content, can look different.
 - `widget.DefaultTextFieldWidth`.
 - `benchmarks/uibench`: the same app in ImmyGo and GPUI with shared
   telemetry, and `go test -bench` frame benchmarks in `ui` and `widget`.
+- `scripts/readme-gifs`: records the README's GIFs offscreen from
+  scripted input.
 
 ### Performance
 

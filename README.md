@@ -5,8 +5,7 @@
 ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes.
 
 <p align="center">
-  <img src="assets/Showcase1.png" alt="ImmyGo showcase: controls in the Fluent Light theme" width="400">
-  <img src="assets/Showcase2.png" alt="ImmyGo showcase: a form in the Fluent Dark theme" width="400">
+  <img src="assets/hero.gif" alt="The ImmyGo showcase: dragging a slider, flipping a toggle, filling in a form, opening the data grid, then switching from Fluent Light to Fluent Dark and Catppuccin Mocha" width="900">
 </p>
 
 <p align="center">
@@ -84,6 +83,10 @@ Both hold the display's refresh rate with no dropped frames. ImmyGo starts faste
 
 Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs; the build row is the range over three builds in a fresh directory, with uncontrolled caches. Reproduce it with [`benchmarks/uibench`](benchmarks/uibench/); conditions, caveats and how the build time was measured are in [docs/performance.md](docs/performance.md).
 
+<p align="center">
+  <img src="assets/live-data.gif" alt="An ImmyGo dashboard: four live traces above a 100,000-row data grid that is scrolled with the mouse wheel and jumped to row 50,000, the end and the top" width="640">
+</p>
+
 ## What you get
 
 - **25+ widgets:** buttons, inputs, toggles, sliders, dropdowns, date picker, data grid, tree, tabs, dialogs, drawers, snackbars, context menus, 32 icons.
@@ -93,6 +96,17 @@ Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs; the build row is the
 - **Node canvas:** a flow-graph editor with pan, zoom, typed ports and live widgets inside nodes.
 - **Charts:** `ui.Polyline` for lines that change every frame.
 - **Escape hatch:** drop to raw Gio anywhere with `ui.ViewFunc`, or use the lower-level `widget` and `layout` packages directly.
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/themes.gif" alt="The showcase's controls page switching between Fluent Dark, Catppuccin Mocha, Nord Dark, Nord Light and Fluent Light"></td>
+    <td width="50%"><img src="assets/node-canvas.gif" alt="The node canvas: moving a node, wiring Parse JSON to Store DB and Store DB to Notify, then using a toggle and a slider inside nodes"></td>
+  </tr>
+  <tr>
+    <td align="center">Themes switch at runtime</td>
+    <td align="center">Node canvas with typed ports and widgets inside nodes</td>
+  </tr>
+</table>
 
 ## AI tooling
 
@@ -120,6 +134,8 @@ cd examples/ui-showcase && go run .
 | `examples/todoapp` | CRUD app mixing declarative views and raw Gio |
 | `examples/node-canvas` | Flow editor with palette, save and load |
 | `examples/hello`, `examples/dashboard` | The lower-level API |
+
+The GIFs in this README are recorded offscreen by [`scripts/readme-gifs`](scripts/readme-gifs/main.go), which drives the views with scripted input; `go run ./scripts/readme-gifs` regenerates them (needs ffmpeg).
 
 ## Documentation
 

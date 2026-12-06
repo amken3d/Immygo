@@ -34,3 +34,6 @@ website/package-lock.json
 benchmarks/uibench/bin/
 benchmarks/uibench/results/
 benchmarks/uibench/gpui-app/target/
+
+# Brainstorming mockups
+.superpowers/
