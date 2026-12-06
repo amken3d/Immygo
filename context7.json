@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "ImmyGo",
+  "description": "A lightweight alternative to Electron and Tauri: GPU-rendered desktop apps in one small native binary with no browser inside, and the same app on the web as WebAssembly. Written in Go, with a declarative UI API built on Gio.",
+  "folders": ["docs", "skills/immygo"],
+  "rules": [
+    "Write UI with the declarative ui package; drop to Gio only inside a ui.ViewFunc when nothing in ui fits.",
+    "Create stateful widgets (inputs, toggles, sliders, dropdowns, lists, data grids, dialogs and the like) once, outside the build function.",
+    "Never change a ui.State inside the build function: change state in event handlers or goroutines.",
+    "Change data from goroutines and timers with ui.Post or a ui.State, never by writing a plain variable that build reads.",
+    "A view that animates by itself calls ui.Invalidate() in build for as long as it moves.",
+    "Check views in go test with ui.CheckView, which needs no display or GPU."
+  ]
+}
