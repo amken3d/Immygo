@@ -60,6 +60,10 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ### Added
 
+- `benchmarks/uibench/record.sh` records all five benchmark apps (ImmyGo,
+  GPUI, Slint, Tauri and Electron), each as its own MP4 with a poster;
+  `FRAMEWORKS` picks a subset. The ImmyGo and GPUI side-by-side for the
+  README is still made when both are recorded.
 - `ui/uitest` drives views from `go test` with no display or GPU: find
   widgets by the text a person sees, click, type, press keys, scroll,
   drag, hover and right-click, and move time with `Advance`. The skill has
