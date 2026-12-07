@@ -1,15 +1,12 @@
 package ui
 
 import (
-	"image"
 	"image/color"
 	"os"
 
 	"gioui.org/app"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
 	"gioui.org/unit"
 
 	"github.com/amken3d/immygo/theme"
@@ -207,39 +204,19 @@ func Run(title string, build func() View, opts ...Option) {
 				}
 				os.Exit(0)
 			case app.FrameEvent:
-				// Start the frame before reading any app state, the theme
-				// included: begin consumes pending redraw requests, so a
-				// change made after it is guaranteed another frame.
-				sched.begin()
-
-				// Resolve active theme: themeRef (dynamic) > config (static).
-				th := defaultTh
-				if themePtr != nil && *themePtr != nil {
-					th = *themePtr
-				}
-
 				gtx := app.NewContext(&ops, e)
-
-				// Fill background.
-				rect := clip.Rect(image.Rectangle{Max: gtx.Constraints.Max})
-				bg := rect.Push(gtx.Ops)
-				paint.ColorOp{Color: th.Palette.Background}.Add(gtx.Ops)
-				paint.PaintOp{}.Add(gtx.Ops)
-				bg.Pop()
-
-				// Build and render the view tree.
-				beginBuild()
-				view := build()
-				endBuild()
-				if view != nil {
-					view.layout(gtx, th)
+				// Resolve the active theme once the frame has started:
+				// themeRef (dynamic) > config (static).
+				th := func() *theme.Theme {
+					if themePtr != nil && *themePtr != nil {
+						return *themePtr
+					}
+					return defaultTh
 				}
-
-				debugFlushFrame()
-				debugCheckLifecycle()
-
 				// Request another frame only if something needs one.
-				sched.end(gtx)
+				if frameStep(gtx, th, build, &sched) {
+					gtx.Execute(op.InvalidateCmd{})
+				}
 				e.Frame(gtx.Ops)
 			}
 		}

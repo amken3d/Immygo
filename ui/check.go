@@ -12,6 +12,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/amken3d/immygo/theme"
+	"github.com/amken3d/immygo/ui/internal/frame"
 )
 
 // CheckView lays out the view that build returns for a number of frames,
@@ -36,16 +37,11 @@ func CheckView(th *theme.Theme, size image.Point, frames int, build func() View)
 	if frames < buildWarnFrames+1 {
 		frames = buildWarnFrames + 1
 	}
+	owner := new(byte)
+	frame.Acquire(owner) // a fresh owner never gets ErrHeld
+	defer frame.Release(owner)
 	var buf bytes.Buffer
-	oldOut := buildWarnOut
-	buildWarnOut = &buf
-	checkingView.Store(true)
-	defer func() {
-		checkingView.Store(false)
-		buildWarnOut = oldOut
-	}()
-	resetDebugChecks()
-	defer resetDebugChecks()
+	defer startChecks(&buf)()
 
 	var ops op.Ops
 	for i := 0; i < frames; i++ {
