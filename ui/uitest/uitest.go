@@ -28,7 +28,11 @@
 //
 // ui keeps its frame state in package variables, so one App runs at a
 // time: tests that use uitest (or ui.CheckView) wait for each other, even
-// when marked parallel.
+// when marked parallel. A test may create one App, and a subtest cannot
+// create one while its parent has one. Call t.Parallel before New, and do
+// not call ui.CheckView in a test that has an App: either waits for a lock
+// that is never released (after 10 s a message on stderr names its
+// holder).
 package uitest
 
 import (
@@ -102,7 +106,15 @@ func New(tb testing.TB, build func() ui.View, opts ...Option) *App {
 	if cfg.start.IsZero() {
 		cfg.start = time.Now()
 	}
-	if err := frame.Acquire(tb); err != nil {
+	switch err := frame.Acquire(tb); err {
+	case nil:
+	case frame.ErrHeldByParent:
+		parent := "its parent"
+		if h, ok := frame.Holder().(interface{ Name() string }); ok {
+			parent = h.Name()
+		}
+		tb.Fatalf("uitest: test %s already has an App; its subtest %s cannot create another", parent, tb.Name())
+	default:
 		tb.Fatalf("uitest: one App per test")
 	}
 	frame.Reset()

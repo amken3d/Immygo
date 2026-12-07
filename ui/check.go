@@ -31,8 +31,9 @@ import (
 // size is in pixels at one pixel per dp. frames below 31 (including 0) is
 // raised to 31, because the State check needs 30 frames in a row.
 //
-// CheckView switches package-wide debug state while it runs, so it is not
-// safe to call from parallel tests or while Run is drawing.
+// CheckView uses package-wide frame state while it runs. Calls from
+// parallel tests wait for each other (and for ui/uitest Apps); do not call
+// it while Run is drawing, or from a test that holds a uitest App.
 func CheckView(th *theme.Theme, size image.Point, frames int, build func() View) []string {
 	if frames < buildWarnFrames+1 {
 		frames = buildWarnFrames + 1

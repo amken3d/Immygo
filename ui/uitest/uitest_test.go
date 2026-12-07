@@ -206,3 +206,68 @@ func TestScrolledOutNotFound(t *testing.T) {
 		t.Errorf("found a button scrolled out of its scroll area; screen: %s", app.screen())
 	}
 }
+
+// A subtest cannot make an App while its parent holds one: the parent's
+// App is released only after its subtests end, so waiting would hang.
+func TestSubtestCannotCreateASecondApp(t *testing.T) {
+	New(t, func() ui.View { return ui.Empty() })
+	done := make(chan []string, 1)
+	go func() {
+		done <- runFakeNamed(t.Name()+"/sub", func(tb testing.TB) { New(tb, func() ui.View { return ui.Empty() }) })
+	}()
+	select {
+	case errs := <-done:
+		want := "uitest: test " + t.Name() + " already has an App; its subtest " + t.Name() + "/sub cannot create another"
+		if len(errs) != 1 || errs[0] != want {
+			t.Errorf("errors %q, want %q", errs, want)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a subtest's New hung while its parent held an App")
+	}
+}
+
+// A control labelled like the caption beside it (as ToggleView.Label's doc
+// shows) is the match: a person acts on the control.
+func TestCaptionedControlIsTheMatch(t *testing.T) {
+	dark := ui.Toggle(false).Label("Dark mode")
+	vol := ui.Slider(0, 10, 0).Label("Volume")
+	app := New(t, func() ui.View {
+		return ui.VStack(
+			ui.HStack(ui.Text("Dark mode"), dark),
+			ui.HStack(ui.Text("Volume"), vol.Width(200)),
+		)
+	})
+	app.Click("Dark mode")
+	if !dark.Value() || app.Find("Dark mode").Role != RoleSwitch {
+		t.Errorf("toggle on %v, Find %v", dark.Value(), app.Find("Dark mode"))
+	}
+	app.Drag("Volume", 100, 0)
+	if vol.Value() < 9 {
+		t.Errorf("slider at %v after dragging it to the end", vol.Value())
+	}
+}
+
+// Style(control).Label names the control inside it.
+func TestStyledLabelNamesTheControlInside(t *testing.T) {
+	closed := false
+	app := New(t, func() ui.View {
+		return ui.Style(ui.Button("×").OnClick(func() { closed = true })).Label("Close")
+	})
+	if n := app.Find("Close"); n.Role != RoleButton {
+		t.Errorf("Find(Close) = %v, want the Button", n)
+	}
+	app.Click("Close")
+	if !closed {
+		t.Error("Click(Close) did not click the button")
+	}
+}
+
+// A label around several controls names none of them.
+func TestStyledLabelAroundTwoControlsIsText(t *testing.T) {
+	app := New(t, func() ui.View {
+		return ui.Style(ui.HStack(ui.Button("A"), ui.Button("B"))).Label("Pair")
+	})
+	if n := app.Find("Pair"); n.Role != RoleOther {
+		t.Errorf("Find(Pair) = %v, want plain (Other)", n)
+	}
+}

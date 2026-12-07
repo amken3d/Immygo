@@ -14,10 +14,16 @@ type fakeTB struct {
 	mu         sync.Mutex
 	errs       []string
 	cleanups   []func()
+	name       string
 }
 
-func (f *fakeTB) Helper()             {}
-func (f *fakeTB) Name() string        { return "fake" }
+func (f *fakeTB) Helper() {}
+func (f *fakeTB) Name() string {
+	if f.name == "" {
+		return "fake"
+	}
+	return f.name
+}
 func (f *fakeTB) Logf(string, ...any) {}
 func (f *fakeTB) Cleanup(fn func())   { f.mu.Lock(); f.cleanups = append(f.cleanups, fn); f.mu.Unlock() }
 func (f *fakeTB) Errorf(format string, args ...any) {
@@ -32,8 +38,11 @@ func (f *fakeTB) Fatalf(format string, args ...any) {
 
 // runFake runs body as a test with a fakeTB, then its cleanups, and
 // returns the failures it reported.
-func runFake(body func(tb testing.TB)) []string {
-	f := &fakeTB{}
+func runFake(body func(tb testing.TB)) []string { return runFakeNamed("", body) }
+
+// runFakeNamed is runFake for a test with the given name.
+func runFakeNamed(name string, body func(tb testing.TB)) []string {
+	f := &fakeTB{name: name}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

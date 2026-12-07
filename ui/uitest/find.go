@@ -125,6 +125,13 @@ func (a *App) matches(label string) []match {
 				break
 			}
 		}
+		// A label put around a control (Style(control).Label) names the
+		// one control inside it.
+		if !control {
+			if c, ok := soleControlIn(n.ID, nodes, byID); ok {
+				at, control = c, true
+			}
+		}
 		if seen[at.ID] {
 			continue
 		}
@@ -159,7 +166,41 @@ func (a *App) matches(label string) []match {
 			point:   point,
 		})
 	}
+	// A caption beside a control with the same label (a Text next to a
+	// labelled Toggle) is not something to act on: the control is the
+	// match.
+	if label != "" {
+		var controls []match
+		for _, m := range out {
+			if m.control {
+				controls = append(controls, m)
+			}
+		}
+		if len(controls) > 0 {
+			return controls
+		}
+	}
 	return out
+}
+
+// soleControlIn returns the node's one descendant that is a control (has
+// a semantic class), if it has exactly one.
+func soleControlIn(id input.SemanticID, nodes []input.SemanticNode, byID map[input.SemanticID]input.SemanticNode) (input.SemanticNode, bool) {
+	var found input.SemanticNode
+	n := 0
+	for _, c := range nodes {
+		if c.ID == id || c.Desc.Class == semantic.Unknown {
+			continue
+		}
+		for p, ok := byID[c.ParentID]; ok; p, ok = byID[p.ParentID] {
+			if p.ID == id {
+				found = c
+				n++
+				break
+			}
+		}
+	}
+	return found, n == 1
 }
 
 // screen lists what is on screen, for failure messages.

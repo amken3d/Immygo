@@ -65,7 +65,10 @@ A label is the text a person sees:
 - any `Text`;
 - an `Input`'s placeholder, or its `Label`.
 
-Widgets with no text of their own need a `Label`, which is not drawn:
+A control labelled like a caption beside it (`ui.HStack(ui.Text("Dark mode"),
+toggle.Label("Dark mode"))`) is found as the control. Widgets with no text
+of their own need a `Label`, which is not drawn; on a `Style`d control it
+names the one control inside:
 
 ```go
 volume := ui.Slider(0, 100, 50).Label("Volume")
@@ -109,8 +112,9 @@ disabled widget ("is disabled").
 ## Time
 
 Time moves only when the test calls `Advance`. Animations (a dialog fading
-in, a dropdown or date picker opening, a drawer sliding, a snackbar timing
-out) finish when the test says so, however fast or slow the machine is:
+in or out, a dropdown or date picker opening, a drawer sliding, a snackbar
+timing out) finish when the test says so, however fast or slow the machine
+is. Advance after opening something and after closing it:
 
 ```go
 package app
@@ -154,7 +158,10 @@ changes made by handlers, by `Post` and by the test itself (`dlg.Show()`,
 ## One app at a time
 
 `ui` keeps its frame state in package variables, so one `App` runs at a
-time and a test may create only one. Tests that use `uitest` (or
+time and a test may create only one; a subtest cannot create one while its
+parent has one. Call `t.Parallel()` before `uitest.New`, not after, and do
+not call `ui.CheckView` in a test that has an App: either would wait for a
+lock that is never released (after 10 s a message on stderr says so). Tests that use `uitest` (or
 `ui.CheckView`) wait for each other, even with `t.Parallel()`. Build views
 other than stateful widgets inside the build function: a `ui.Button` is
 shared by every button with the same label, so one made outside build in
