@@ -15,7 +15,13 @@ import (
 //
 // Widgets animate on gtx.Now, the frame time. A context built by hand
 // without Now gets the wall clock, so animations still run; set Now
-// yourself to control time.
+// yourself to control time. When one frame lays out several regions with
+// Layout, give them all the same Now, as app.NewContext does: views made
+// anew each frame keep their state (a scroll position, a button's press)
+// only across frames that Now tells apart.
+//
+// A view that calls Layout on its children while it is laid out adds to
+// the frame it is in: its dialogs and drawers still cover the window.
 //
 //	for {
 //	    switch e := w.Event().(type) {

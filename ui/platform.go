@@ -158,8 +158,10 @@ func (v *invisibleView) layout(gtx layout.Context, th *theme.Theme) layout.Dimen
 	cgtx := gtx
 	cgtx.Constraints.Min = image.Point{}
 	measure := op.Record(gtx.Ops)
+	queued := len(overlays.draw)
 	dims := v.inner.layout(cgtx, th)
 	measure.Stop()
+	hideOverlays(queued) // a shown dialog inside is hidden too
 	return layout.Dimensions{Size: dims.Size}
 }
 
@@ -172,7 +174,7 @@ type tooltipTextView struct {
 
 // WithTooltip wraps a view with a hover tooltip.
 func WithTooltip(text string, child View) View {
-	return &tooltipTextView{tip: TooltipView{tip: widget.NewTooltip(text), child: child, site: callSite(2)}}
+	return &tooltipTextView{tip: TooltipView{tip: widget.NewTooltip(text), child: child, site: callSite(2), made: madeNow()}}
 }
 
 func (t *tooltipTextView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {

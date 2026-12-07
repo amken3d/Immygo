@@ -17,13 +17,15 @@ type ButtonView struct {
 	disabled bool
 	onClick  func()
 	site     uintptr        // where the view was made; keys its click state
-	own      *widget.Button // the button when there is no frame clock
+	own      *widget.Button // the button of a view made once, or with no frame clock
+	made     uint64         // see madeThisFrame
 }
 
 // buttonSlot is a button's persistent widget. In Gio's immediate-mode
 // model the Clickable must survive across frames to see clicks, but the
 // build function makes a new ButtonView every frame, so the widget is kept
 // by call site (see siteStore), and each repetition in a loop has its own.
+// A ButtonView made once and kept keeps its own.
 type buttonSlot struct{ btn *widget.Button }
 
 var buttonStates siteStore[buttonSlot]
@@ -34,7 +36,7 @@ var buttonStates siteStore[buttonSlot]
 //	ui.Button("Cancel").Secondary()
 //	ui.Button("Delete").Outline()
 func Button(label string) *ButtonView {
-	return &ButtonView{label: label, variant: widget.ButtonPrimary, site: callSite(2)}
+	return &ButtonView{label: label, variant: widget.ButtonPrimary, site: callSite(2), made: madeNow()}
 }
 
 // OnClick sets the click handler.
@@ -70,7 +72,11 @@ func (b *ButtonView) Disabled() *ButtonView {
 // widget returns the button's persistent widget, configured for this frame.
 func (b *ButtonView) widget(gtx layout.Context) *widget.Button {
 	var btn *widget.Button
-	if slot := buttonStates.get(gtx, b.site); slot != nil {
+	var slot *buttonSlot
+	if madeThisFrame(b.made) {
+		slot = buttonStates.get(gtx, b.site)
+	}
+	if slot != nil {
 		if slot.btn == nil {
 			slot.btn = widget.NewButton(b.label)
 		}

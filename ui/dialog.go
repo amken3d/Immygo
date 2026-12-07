@@ -34,8 +34,9 @@ type DialogView struct {
 //	        }
 //	    })
 //
-// Call dlg.Show() to display it. Place the view at the end of your
-// layout so it renders on top of everything.
+// Call dlg.Show() to display it. Put the view anywhere in the tree: when
+// shown, it is drawn over the whole window after everything else, and
+// takes no room.
 func Dialog(title string) *DialogView {
 	markStatefulCtor()
 	return &DialogView{dlg: widget.NewDialog(title)}

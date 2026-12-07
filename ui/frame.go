@@ -58,6 +58,8 @@ func init() {
 // resetFrameState puts the package's frame state back to that of a
 // program that has not drawn a frame.
 func resetFrameState() {
+	scope = siteScope{}
+	overlays.active, overlays.draw = false, nil
 	redraw.window.Store(nil)
 	redraw.pending.Store(false)
 	redraw.inFrame.Store(false)

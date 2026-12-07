@@ -468,7 +468,8 @@ dlg.Show()
 dlg.Hide()
 
 // Put it anywhere in the view tree: when shown, it is drawn over the
-// whole window, after everything else, and takes no room.
+// whole window, after everything else, wherever it is laid out, and takes
+// no room.
 ui.VStack(
     content,
     dlg,
@@ -787,7 +788,7 @@ drawer.Close()
 drawer.Toggle()
 drawer.IsOpen() // bool
 
-// Anywhere in the view tree: it is drawn over the whole window and takes no room
+// Anywhere in the view tree: wherever it is laid out, it is drawn over the whole window and takes no room
 ui.VStack(mainContent, drawer)
 ```
 

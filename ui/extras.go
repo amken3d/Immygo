@@ -98,8 +98,8 @@ type SnackbarView struct {
 //	snack.ShowError("Failed to save")
 //	snack.ShowWithAction("Deleted", "Undo", undoFn)
 //
-// Put it anywhere in the view tree: it is drawn over the whole window,
-// after everything else, and takes no room.
+// Put it anywhere in the view tree: wherever it is laid out, it is drawn
+// over the whole window, after everything else, and takes no room.
 func SnackbarManager() *SnackbarView {
 	markStatefulCtor()
 	return &SnackbarView{snackbar: widget.NewSnackbar()}

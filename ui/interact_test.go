@@ -2,11 +2,14 @@ package ui_test
 
 import (
 	"fmt"
+	"image"
 	"testing"
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/layout"
 
+	"github.com/amken3d/immygo/theme"
 	"github.com/amken3d/immygo/ui"
 	"github.com/amken3d/immygo/ui/uitest"
 	"github.com/amken3d/immygo/widget"
@@ -501,5 +504,93 @@ func TestInteractOverlaysAfterAFullPage(t *testing.T) {
 	app.Advance(time.Second)
 	if !app.Has("Delete it?") {
 		t.Error("the shown dialog is not on screen")
+	}
+}
+
+// Regressions found in review of the call-site state.
+
+// Two pages made once by one helper keep their own scroll positions when
+// the app switches between them.
+func TestInteractPagesFromOneHelperKeepTheirPositions(t *testing.T) {
+	page := func(p string) ui.View {
+		rows := make([]ui.View, 40)
+		for i := range rows {
+			rows[i] = ui.Button(fmt.Sprintf("%s %d", p, i))
+		}
+		return ui.Scroll(ui.VStack(rows...)).Height(200)
+	}
+	pa, pb := page("A"), page("B")
+	tab := ui.NewState(0)
+	app := uitest.New(t, func() ui.View {
+		if tab.Get() == 0 {
+			return pa
+		}
+		return pb
+	})
+	app.Scroll("A 0", 0, 600)
+	tab.Set(1)
+	if !app.Has("B 0") {
+		t.Error("page B opened scrolled, with page A's position")
+	}
+	tab.Set(0)
+	if app.Has("A 0") {
+		t.Error("page A lost its position while hidden")
+	}
+}
+
+// In a ScrollList that lays out only the rows on screen, rows built in
+// build keep their own state as rows above them leave the screen.
+func TestInteractLazyRowsKeepTheirState(t *testing.T) {
+	app := uitest.New(t, func() ui.View {
+		rows := make([]ui.View, 10)
+		for i := range rows {
+			cells := make([]ui.View, 20)
+			for j := range cells {
+				cells[j] = ui.Button(fmt.Sprintf("r%d c%d", i, j)).Width(100)
+			}
+			rows[i] = ui.ScrollH(ui.HStack(cells...)).Height(50)
+		}
+		return ui.ScrollList(rows...).Height(120)
+	})
+	app.Scroll("r1 c0", 400, 0) // row 1 sideways
+	if app.Has("r1 c0") {
+		t.Fatal("row 1 did not scroll sideways")
+	}
+	app.Scroll("r2 c0", 0, 60) // row 0 leaves the screen
+	if app.Has("r0 c0") {
+		t.Fatal("row 0 is still on screen")
+	}
+	if app.Has("r1 c0") || !app.Has("r2 c0") {
+		t.Errorf("row 1 lost its sideways position, or row 2 took it: r1 c0 shown %v, r2 c0 shown %v",
+			app.Has("r1 c0"), app.Has("r2 c0"))
+	}
+}
+
+// A shown dialog inside Visible(false) is not drawn, like the rest of it.
+func TestInteractDialogInInvisible(t *testing.T) {
+	dlg := ui.Dialog("Hidden dialog")
+	app := uitest.New(t, func() ui.View { return ui.VStack(ui.Text("page"), ui.Visible(false, dlg)) })
+	dlg.Show()
+	app.Advance(time.Second)
+	if app.Has("Hidden dialog") {
+		t.Error("a dialog inside Visible(false) is on screen")
+	}
+}
+
+// A dialog laid out with ui.Layout inside a view still covers the window.
+func TestInteractDialogInNestedLayout(t *testing.T) {
+	dlg := ui.Dialog("Nested dialog")
+	region := ui.ViewFunc(func(gtx layout.Context, th *theme.Theme) layout.Dimensions {
+		gtx.Constraints.Max = image.Pt(200, 200)
+		return ui.Layout(gtx, th, ui.VStack(ui.Text("region"), dlg))
+	})
+	app := uitest.New(t, func() ui.View { return region })
+	dlg.Show()
+	app.Advance(time.Second)
+	if !app.Has("Nested dialog") {
+		t.Fatal("the dialog is not on screen")
+	}
+	if b := app.Find("Nested dialog").Bounds; b.Max.X < 300 {
+		t.Errorf("dialog title at %v: centred in the 200×200 region, not the window", b)
 	}
 }

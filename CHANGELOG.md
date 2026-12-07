@@ -33,13 +33,14 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   `ai.GenerateCode`.
 - **Buttons with the same label are separate buttons.** `ui.Button` kept
   one widget per label, so in a list of rows each with a "Delete" button,
-  every button ran the last row's handler. A button now keeps its state
-  per place in the code, and per repetition when made in a loop, as
-  `OnTap` does. *Migration:* none unless code relied on two buttons with
+  every button ran the last row's handler. A button made once keeps its
+  own state; one made in the build function keeps it per place in the
+  code, and per repetition when made in a loop, as `OnTap` does.
+  *Migration:* none unless code relied on two buttons with
   one label sharing a handler; give each its own `OnClick`.
 - **Shown dialogs take no room.** A dialog, like a drawer and a snackbar,
   is now drawn over the whole window after the rest of the frame, wherever
-  it sits in the view tree, and its view reports a size of zero; a shown
+  it is laid out in the view tree, and its view reports a size of zero; a shown
   dialog used to report the size of the space it was given. *Migration:*
   none for dialogs placed as the docs show; code that measured a shown
   dialog's view should measure the window instead.
@@ -106,8 +107,9 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 - `ui.Scroll`, `ui.ScrollH` and `ui.ScrollList` written inside the build
   function now scroll, and `ui.Tooltip` and `ui.WithTooltip` show: they
   made a new scroll position or hover state every frame, so only views
-  made once outside build worked (and `WithTooltip` never did). They keep
-  their state per place in the code, as `OnTap` does.
+  made once outside build worked (and `WithTooltip` never did). Made in
+  build, they keep their state per place in the code, and per item in a
+  `ScrollList`, as `OnTap` does; made once, they keep their own, as before.
 - Dialogs, drawers and snackbars placed after a page in a `VStack`, as the
   docs show, are on screen. They measured the window from the space their
   parent gave them, so below a page that filled the window they were drawn

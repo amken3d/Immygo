@@ -167,7 +167,8 @@ surely, but silently.
 
 **Fix.** Put it anywhere in the tree, for example after the page:
 `ui.VStack(page, dlg)`. Dialogs, drawers and snackbars are drawn over the
-whole window after everything else, wherever they sit, and take no room.
+whole window after everything else, wherever they are laid out, and take
+no room (inside `ui.Visible(false, …)` they are hidden with the rest).
 See the dialog recipe.
 
 ### A `Navigator` shows a blank page
@@ -202,6 +203,18 @@ only when the test says so.
 
 **Fix.** Call `app.Advance(time.Second)` after opening or closing them. A
 snackbar's timeout is moved the same way.
+
+### A scroll position or hover moves to another view, or resets
+
+**Cause.** A `Scroll`, `ScrollList`, `Tooltip` or `Button` made inside the
+build function keeps its state by the place in the code that made it and
+how many views that place made before it in the frame. When a view made
+at that place is added or removed before it, the state moves along; when
+it is not laid out for a frame (a hidden tab), its state is dropped.
+
+**Fix.** Make the view once, outside build, and reuse it: a view made once
+keeps its own state, wherever and whenever it is laid out. Views in
+different items of a `ScrollList` never take each other's state.
 
 ### `Click` fails with "2 matches", as on an open dropdown
 
