@@ -116,25 +116,24 @@ the CLI installed, point it at the binary instead:
 
 The guide is also on the web for agents that read URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
 
-## ImmyGo and GPUI
+## ImmyGo, GPUI, Slint, Tauri and Electron
 
-[GPUI](https://www.gpui.rs) is the Rust framework behind the Zed editor and a good yardstick for a GPU-rendered UI. We wrote the same four-scene app in both and ran them on one machine.
+We wrote the same four-scene app in ImmyGo and in four other frameworks: [GPUI](https://www.gpui.rs) (Rust, behind the Zed editor), [Slint](https://slint.dev) (Rust and the .slint language), [Tauri](https://tauri.app) (Rust with the system's web view) and [Electron](https://www.electronjs.org) (JavaScript with a bundled Chromium). Then we ran them all on one machine with the same script.
 
-| | ImmyGo | GPUI |
-|---|---:|---:|
-| Frame rate, three animated scenes | 60 fps | 60 fps |
-| Startup to first frame | **76 ms** | 128 ms |
-| Binary size | **13.4 MB** | 27.6 MB |
-| Release build of the benchmark app | **1–6 s** | 74–110 s |
-| CPU when idle | **0.2%** | 0.4% |
-| CPU per frame, dashboard with 8 live charts | 3.8 ms | **2.4 ms** |
-| CPU per frame, 100,000-row grid scrolling | 1.6 ms | **1.1 ms** |
-| CPU per frame, 1,200 cells changing | 9.2 ms | **4.3 ms** |
-| Peak memory | 207 MB | **170 MB** |
+| | ImmyGo | GPUI | Slint | Tauri | Electron |
+|---|---:|---:|---:|---:|---:|
+| Startup to first frame | **145 ms** | 230 ms | 524 ms | 1059 ms | 581 ms |
+| Memory while animating (PSS) | 129 MB | **90 MB** | 91 MB | 236 MB | 304 MB |
+| Processes | **1** | **1** | **1** | 3 | 7 |
+| CPU per frame: 8 live line charts | 5.2 ms | 3.8 ms | **3.0 ms** | 8.4 ms | 4.9 ms |
+| CPU per frame: scrolling 100,000 rows | 2.2 ms | **1.8 ms** | 1.9 ms | 8.0 ms | 3.7 ms |
+| 120 of 1,200 cells changing every frame | 59.6 fps, 14.4 ms CPU | **59.7 fps, 8.1 ms CPU** | 50.9 fps, 17.8 ms CPU | 40.3 fps, 27.1 ms CPU | 57.8 fps, 19.7 ms CPU |
+| Idle: one label changing each second | **0.2% of a core** | 0.6% | **0.2%** | 1.1% | 1.8% |
+| Size on disk | 13.7 MB | 27.6 MB | 22.5 MB | **7.1 MB**, plus the system's WebKitGTK | 274 MB |
 
-Both hold the display's refresh rate with no dropped frames. ImmyGo starts faster, builds faster and ships a binary half the size. GPUI does less work per frame and uses less memory, and its text is crisper on standard-density displays because it uses subpixel antialiasing.
+ImmyGo starts first and, with Slint, uses the least CPU when idle. In the churn scene it keeps 59.6 fps, with GPUI at 59.7; Electron drops to 57.8, Slint to 50.9 and Tauri to 40.3. GPUI and Slint use less memory and less CPU per frame, and Electron draws the dashboard with less CPU than ImmyGo. Tauri is the smallest on disk because it uses the system's WebKitGTK; Electron is twenty times ImmyGo's size. GPUI's text is also crisper on standard-density displays, because it uses subpixel antialiasing.
 
-Intel i5-12600KF, Linux, X11, 60 Hz, medians of three runs; the build row is the range over three builds in a fresh directory, with uncontrolled caches. Reproduce it with [`benchmarks/uibench`](benchmarks/uibench/); conditions, caveats and how the build time was measured are in [docs/performance.md](docs/performance.md).
+Intel i5-12600KF, Linux, X11, 60 Hz, 2026-12-07, medians of three runs; multi-process apps are summed over all their processes, and memory is PSS, so shared pages count once. Every metric is in the [unedited report](benchmarks/uibench/reference-results/2026-12-07-i5-12600KF.md); reproduce it with [`benchmarks/uibench`](benchmarks/uibench/), and see [docs/performance.md](docs/performance.md) for conditions and caveats. Recordings of all five apps are on [immygo.app](https://immygo.app/#cmp-h).
 
 <p align="center">
   <img src="assets/uibench-side-by-side.gif" alt="The benchmark app in ImmyGo (left) and GPUI (right), running the same scripted scenes: a dashboard of eight live traces, a scrolling data grid, 1,200 cells changing every frame, and an idle screen" width="800">
@@ -197,7 +196,7 @@ cd examples/ui-showcase && go run .
   <img src="assets/live-data.gif" alt="examples/live-data: four live traces above a 100,000-row data grid that is scrolled with the mouse wheel and jumped to row 50,000, the end and the top" width="640">
 </p>
 
-Apart from the GPUI comparison, the GIFs in this README are recorded offscreen by [`scripts/readme-gifs`](scripts/readme-gifs/main.go), which drives the views with scripted input; `go run ./scripts/readme-gifs` regenerates them (needs ffmpeg).
+Apart from the benchmark recording, the GIFs in this README are recorded offscreen by [`scripts/readme-gifs`](scripts/readme-gifs/main.go), which drives the views with scripted input; `go run ./scripts/readme-gifs` regenerates them (needs ffmpeg).
 
 ## Built with ImmyGo
 
@@ -235,7 +234,7 @@ The bmxos screens are rendered in software from the shipping code, with sample d
 - [Testing](docs/testing.md)
 - [Node canvas](docs/canvas.md)
 - [AI integration](docs/ai.md)
-- [Performance and the GPUI comparison](docs/performance.md)
+- [Performance and the framework comparison](docs/performance.md)
 
 ## License
 
