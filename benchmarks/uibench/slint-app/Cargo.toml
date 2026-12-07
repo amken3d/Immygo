@@ -1,0 +1,16 @@
+[package]
+name = "uibench-slint"
+version = "0.1.0"
+edition = "2024"
+
+# Slint's default features: the winit backend and the FemtoVG (OpenGL) renderer.
+[dependencies]
+slint = "1.19"
+libc = "0.2"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+opt-level = 3
+debug = false

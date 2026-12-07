@@ -67,6 +67,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 - `ui/gallery_test.go` lays out every `ui` view in light and dark themes and
   in a small and a large window, checks sizes, overlays and blank views,
   and runs `ui.CheckView` on each.
+- `benchmarks/uibench` also runs the benchmark app in Slint, Tauri and
+  Electron, with the same scenes and telemetry as the ImmyGo and GPUI
+  apps. Tauri and Electron share one web front end (`web-app/`), and
+  their CPU and memory are summed over all of the app's processes. Every
+  app now reports PSS as well as RSS. `run.sh` builds and runs any set of
+  them (`FRAMEWORKS="immygo slint" ./run.sh`).
 
 ### Changed
 

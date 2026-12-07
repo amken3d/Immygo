@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "uibench-tauri",
+  "version": "0.1.0",
+  "identifier": "dev.immygo.uibench",
+  "build": { "frontendDist": "../web-app" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "uibench-tauri", "width": 1280, "height": 800 }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.png"] }
+}

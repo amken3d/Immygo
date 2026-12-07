@@ -1,0 +1,167 @@
+// uibench, Slint side: the four scenes of gpui-app, in Slint's markup.
+import { ListView, Palette } from "std-widgets.slint";
+
+export struct GridRow { c0: string, c1: string, c2: string, c3: string, c4: string, c5: string }
+export struct Cell { text: string, color: color }
+
+component Card inherits Rectangle {
+    border-width: 1px;
+    border-color: #e0e0e0;
+    border-radius: 6px;
+    background: white;
+}
+
+component Chart inherits Card {
+    in property <string> label;
+    in property <string> commands;
+    in property <color> stroke-color;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        Text { text: label; font-size: 12px; }
+        Path {
+            height: 150px;
+            commands: commands;
+            stroke: stroke-color;
+            stroke-width: 1.5px;
+            viewbox-width: 599;
+            viewbox-height: 100;
+            // Stretch the viewbox to the chart, as the other apps scale x and y separately.
+            fit: fill;
+        }
+    }
+}
+
+component Readout inherits Card {
+    in property <string> label;
+    in property <string> value;
+    VerticalLayout {
+        padding: 12px;
+        Text { text: label; font-size: 12px; }
+        Text { text: value; font-size: 18px; }
+    }
+}
+
+export component Bench inherits Window {
+    title: "uibench-slint";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: #fafafa;
+    default-font-size: 14px;
+
+    in property <int> phase;
+    in property <[string]> paths;
+    in property <[string]> readouts;
+    in property <[GridRow]> rows;
+    in-out property <length> grid-y;
+    in property <[Cell]> cells;
+    in property <int> idle-second;
+    callback tab(int);
+
+    // The other apps draw dark text on a light background whatever the
+    // desktop's theme; without this, a dark desktop gives white text.
+    init => { Palette.color-scheme = ColorScheme.light; }
+
+    property <[string]> names: ["dashboard", "grid", "churn", "idle"];
+    property <[color]> palette: [#0078d4, #107c10, #d83b01, #5c2d91, #008272, #b4009e, #8e562e, #4a5459];
+    property <[string]> headers: ["ID", "Axis", "Position", "Velocity", "Current", "Status"];
+
+    VerticalLayout {
+        HorizontalLayout {
+            height: 40px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 4px;
+            alignment: start;
+            for name[i] in names: Rectangle {
+                y: 8px;
+                height: 24px;
+                background: i == phase ? #0078d4 : transparent;
+                border-radius: 6px;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    Text { text: name; color: i == phase ? white : #1a1a1a; vertical-alignment: center; }
+                }
+                TouchArea { clicked => { root.tab(i); } }
+            }
+        }
+        Rectangle { height: 1px; background: #d0d0d0; }
+
+        Rectangle {
+            clip: true;
+            if phase == 0: VerticalLayout {
+                padding: 12px;
+                spacing: 12px;
+                alignment: start;
+                HorizontalLayout {
+                    spacing: 12px;
+                    for i in 4: Chart { label: "Channel \{i + 1}"; commands: paths[i]; stroke-color: palette[i]; }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    for i in 4: Chart { label: "Channel \{i + 5}"; commands: paths[i + 4]; stroke-color: palette[i + 4]; }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    for k in 8: Readout { label: k < 9 ? "R0\{k + 1}" : "R\{k + 1}"; value: readouts[k]; }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    for k in 8: Readout { label: k + 9 < 10 ? "R0\{k + 9}" : "R\{k + 9}"; value: readouts[k + 8]; }
+                }
+            }
+
+            if phase == 1: VerticalLayout {
+                Rectangle {
+                    height: 40px;
+                    background: #f0f0f0;
+                    for h[i] in headers: Text {
+                        x: i * parent.width / 6 + 8px;
+                        width: parent.width / 6 - 16px;
+                        text: h;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { height: 1px; background: #c0c0c0; }
+                ListView {
+                    content-y <=> root.grid-y;
+                    for row[i] in rows: Rectangle {
+                        height: 36px;
+                        background: hover.has-hover ? #e5f1fb : (Math.mod(i, 2) == 1 ? #f7f7f7 : transparent);
+                        hover := TouchArea { }
+                        // Six equal columns, as in the other apps.
+                        Text { x: 0 * parent.width / 6 + 8px; width: parent.width / 6 - 16px; text: row.c0; vertical-alignment: center; }
+                        Text { x: 1 * parent.width / 6 + 8px; width: parent.width / 6 - 16px; text: row.c1; vertical-alignment: center; }
+                        Text { x: 2 * parent.width / 6 + 8px; width: parent.width / 6 - 16px; text: row.c2; vertical-alignment: center; }
+                        Text { x: 3 * parent.width / 6 + 8px; width: parent.width / 6 - 16px; text: row.c3; vertical-alignment: center; }
+                        Text { x: 4 * parent.width / 6 + 8px; width: parent.width / 6 - 16px; text: row.c4; vertical-alignment: center; }
+                        Text { x: 5 * parent.width / 6 + 8px; width: parent.width / 6 - 16px; text: row.c5; vertical-alignment: center; }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: #e8e8e8; }
+                    }
+                }
+            }
+
+            if phase == 2: Rectangle {
+                for cell[i] in cells: Rectangle {
+                    x: 12px + Math.mod(i, 40) * 30px;
+                    y: 12px + Math.floor(i / 40) * 20px;
+                    width: 28px;
+                    height: 18px;
+                    background: cell.color;
+                    Text { x: 0; y: 0; text: cell.text; color: white; font-size: 11px; }
+                }
+            }
+
+            if phase == 3: VerticalLayout {
+                padding: 12px;
+                spacing: 12px;
+                alignment: start;
+                Text { text: "Idle"; font-size: 20px; }
+                Text { text: "Seconds in phase: \{idle-second}"; }
+                for i in 12: Text { text: "Static status line \{i + 1}"; }
+            }
+        }
+    }
+}

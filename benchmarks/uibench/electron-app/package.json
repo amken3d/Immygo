@@ -1,0 +1,11 @@
+{
+  "name": "uibench-electron",
+  "version": "0.1.0",
+  "private": true,
+  "description": "uibench, Electron side: the shared web front end (../web-app) in Electron.",
+  "main": "main.js",
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1"
+  }
+}
