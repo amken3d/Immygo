@@ -5,8 +5,10 @@ import (
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
+	"gioui.org/op/clip"
 	"gioui.org/unit"
 	giowidget "gioui.org/widget"
 
@@ -50,7 +52,11 @@ func textFieldWidth(c layout.Constraints, defaultW int, singleLine bool) int {
 // TextField is a styled text input with placeholder, border, and focus states.
 // Features an animated focus glow ring and bottom accent line.
 type TextField struct {
-	Placeholder  string
+	Placeholder string
+	// Label names the field in the semantic tree (for accessibility
+	// services and ui/uitest). It is not drawn. Without it, the
+	// placeholder names the field.
+	Label        string
 	CornerRadius unit.Dp
 	Disabled     bool
 	OnSubmit     func(string)
@@ -136,6 +142,15 @@ func (t *TextField) SetText(s string) {
 // Layout renders the text field with animated focus effects.
 // Follows Gio's material.Editor pattern: Editor.Layout is called directly
 // (not inside layout.Stack) so that event routing works correctly.
+// semanticLabel is the field's name in the semantic tree: its Label, or
+// else its placeholder.
+func (t *TextField) semanticLabel() string {
+	if t.Label != "" {
+		return t.Label
+	}
+	return t.Placeholder
+}
+
 func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	// Process editor events (required for Editor to work)
 	for {
@@ -191,13 +206,13 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 	// Animate focus glow
 	if focused {
-		t.glowAnim.SetTarget(1.0)
+		t.glowAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		t.glowAnim.SetTarget(0.0)
+		t.glowAnim.SetTargetAt(gtx.Now, 0.0)
 	}
-	glowProgress := t.glowAnim.Value()
+	glowProgress := t.glowAnim.ValueAt(gtx.Now)
 
-	if t.glowAnim.Active() {
+	if t.glowAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
@@ -305,13 +320,27 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 						gtx.Constraints.Min.Y = h
 					}
 
-					// Layout editor directly (no Stack wrapping)
+					// Layout editor directly (no Stack wrapping), in an
+					// area of its own size that tells the semantic tree
+					// it is an editor and whether it is disabled. Gio's
+					// editor node sits inside it.
+					macro := op.Record(gtx.Ops)
 					dims := t.Editor.Layout(gtx, th.Shaper, th.DefaultFont, th.Typo.BodyMedium.Size, colorMaterial(gtx.Ops, textColor), colorMaterial(gtx.Ops, selectColor))
-
-					// Show hint when empty
+					editorCall := macro.Stop()
+					area := clip.Rect(image.Rectangle{Max: dims.Size}).Push(gtx.Ops)
+					semantic.Editor.Add(gtx.Ops)
+					semantic.EnabledOp(!t.Disabled).Add(gtx.Ops)
+					if name := t.semanticLabel(); name != "" {
+						semantic.LabelOp(name).Add(gtx.Ops)
+					}
+					editorCall.Add(gtx.Ops)
+					// Show hint when empty. It is drawn inside the
+					// editor's area, so its text and the editor are one
+					// control in the semantic tree.
 					if t.Editor.Len() == 0 {
 						hintCall.Add(gtx.Ops)
 					}
+					area.Pop()
 
 					return dims
 				})

@@ -129,38 +129,46 @@ func NewAnimator(duration time.Duration) *Animator {
 	return &Animator{Duration: duration}
 }
 
-// TransitionTo starts an animation toward new props.
+// TransitionTo starts an animation toward new props, at the wall-clock
+// time. Widgets call TransitionToAt with the frame time instead.
 func (a *Animator) TransitionTo(current, target StyleProps) {
+	a.TransitionToAt(time.Now(), current, target)
+}
+
+// TransitionToAt starts an animation toward new props at time now.
+func (a *Animator) TransitionToAt(now time.Time, current, target StyleProps) {
 	a.from = current
 	a.to = target
-	a.start = time.Now()
+	a.start = now
 	a.active = true
 }
 
-// Current returns the current interpolated props.
+// Current returns the current interpolated props, at the wall-clock time.
 // The second return value is true if the animation is still in progress.
-func (a *Animator) Current() (StyleProps, bool) {
+func (a *Animator) Current() (StyleProps, bool) { return a.CurrentAt(time.Now()) }
+
+// CurrentAt returns the interpolated props at time now. The second return
+// value is true if the animation is still in progress.
+func (a *Animator) CurrentAt(now time.Time) (StyleProps, bool) {
 	if !a.active {
 		return a.to, false
 	}
-
-	elapsed := time.Since(a.start)
-	if elapsed >= a.Duration {
+	t, done := progress(now, a.start, a.Duration)
+	if done {
 		a.active = false
 		return a.to, false
 	}
-
-	t := float32(elapsed) / float32(a.Duration)
-	// Apply ease-out cubic for natural deceleration
-	t = 1 - (1-t)*(1-t)*(1-t)
 	return lerpProps(a.from, a.to, t), true
 }
 
 // Active returns whether the animator is currently transitioning.
 // It turns false once the duration has elapsed, whether or not Current
 // was called, so "invalidate while Active" loops always terminate.
-func (a *Animator) Active() bool {
-	if a.active && time.Since(a.start) >= a.Duration {
+func (a *Animator) Active() bool { return a.ActiveAt(time.Now()) }
+
+// ActiveAt reports whether the animator is transitioning at time now.
+func (a *Animator) ActiveAt(now time.Time) bool {
+	if a.active && now.Sub(a.start) >= a.Duration {
 		a.active = false
 	}
 	return a.active
@@ -168,6 +176,9 @@ func (a *Animator) Active() bool {
 
 // FloatAnimator smoothly transitions a single float value with easing.
 // Useful for toggle positions, progress, opacity, etc.
+//
+// The methods without a time read the wall clock. ImmyGo's widgets call
+// the At variants with the frame time (gtx.Now), so tests can move time.
 type FloatAnimator struct {
 	Duration time.Duration
 	from     float32
@@ -186,33 +197,35 @@ func NewFloatAnimator(duration time.Duration, initial float32) *FloatAnimator {
 	}
 }
 
-// SetTarget starts animating toward a new value.
-func (fa *FloatAnimator) SetTarget(target float32) {
+// SetTarget starts animating toward a new value, at the wall-clock time.
+func (fa *FloatAnimator) SetTarget(target float32) { fa.SetTargetAt(time.Now(), target) }
+
+// SetTargetAt starts animating toward a new value at time now, from the
+// value at that time.
+func (fa *FloatAnimator) SetTargetAt(now time.Time, target float32) {
 	if fa.to == target {
 		return
 	}
-	fa.from = fa.Value()
+	fa.from = fa.ValueAt(now)
 	fa.to = target
-	fa.start = time.Now()
+	fa.start = now
 	fa.active = true
 }
 
-// Value returns the current interpolated value.
-func (fa *FloatAnimator) Value() float32 {
+// Value returns the current interpolated value, at the wall-clock time.
+func (fa *FloatAnimator) Value() float32 { return fa.ValueAt(time.Now()) }
+
+// ValueAt returns the interpolated value at time now.
+func (fa *FloatAnimator) ValueAt(now time.Time) float32 {
 	if !fa.active {
 		return fa.to
 	}
-
-	elapsed := time.Since(fa.start)
-	if elapsed >= fa.Duration {
+	t, done := progress(now, fa.start, fa.Duration)
+	if done {
 		fa.active = false
 		fa.current = fa.to
 		return fa.to
 	}
-
-	t := float32(elapsed) / float32(fa.Duration)
-	// Ease-out cubic
-	t = 1 - (1-t)*(1-t)*(1-t)
 	fa.current = fa.from*(1-t) + fa.to*t
 	return fa.current
 }
@@ -220,8 +233,11 @@ func (fa *FloatAnimator) Value() float32 {
 // Active returns whether the animation is in progress. It turns false
 // once the duration has elapsed, whether or not Value was called, so
 // "invalidate while Active" loops always terminate.
-func (fa *FloatAnimator) Active() bool {
-	if fa.active && time.Since(fa.start) >= fa.Duration {
+func (fa *FloatAnimator) Active() bool { return fa.ActiveAt(time.Now()) }
+
+// ActiveAt reports whether the animation is in progress at time now.
+func (fa *FloatAnimator) ActiveAt(now time.Time) bool {
+	if fa.active && now.Sub(fa.start) >= fa.Duration {
 		fa.active = false
 		fa.current = fa.to
 	}
@@ -245,43 +261,63 @@ func NewColorAnimator(duration time.Duration, initial color.NRGBA) *ColorAnimato
 	}
 }
 
-// SetTarget starts animating toward a new color.
-func (ca *ColorAnimator) SetTarget(target color.NRGBA) {
+// SetTarget starts animating toward a new color, at the wall-clock time.
+func (ca *ColorAnimator) SetTarget(target color.NRGBA) { ca.SetTargetAt(time.Now(), target) }
+
+// SetTargetAt starts animating toward a new color at time now, from the
+// color at that time.
+func (ca *ColorAnimator) SetTargetAt(now time.Time, target color.NRGBA) {
 	if ca.to == target {
 		return
 	}
-	ca.from = ca.Value()
+	ca.from = ca.ValueAt(now)
 	ca.to = target
-	ca.start = time.Now()
+	ca.start = now
 	ca.active = true
 }
 
-// Value returns the current interpolated color.
-func (ca *ColorAnimator) Value() color.NRGBA {
+// Value returns the current interpolated color, at the wall-clock time.
+func (ca *ColorAnimator) Value() color.NRGBA { return ca.ValueAt(time.Now()) }
+
+// ValueAt returns the interpolated color at time now.
+func (ca *ColorAnimator) ValueAt(now time.Time) color.NRGBA {
 	if !ca.active {
 		return ca.to
 	}
-
-	elapsed := time.Since(ca.start)
-	if elapsed >= ca.Duration {
+	t, done := progress(now, ca.start, ca.Duration)
+	if done {
 		ca.active = false
 		return ca.to
 	}
-
-	t := float32(elapsed) / float32(ca.Duration)
-	// Ease-out cubic
-	t = 1 - (1-t)*(1-t)*(1-t)
 	return lerpColor(ca.from, ca.to, t)
 }
 
 // Active returns whether the animation is in progress. It turns false
 // once the duration has elapsed, whether or not Value was called, so
 // "invalidate while Active" loops always terminate.
-func (ca *ColorAnimator) Active() bool {
-	if ca.active && time.Since(ca.start) >= ca.Duration {
+func (ca *ColorAnimator) Active() bool { return ca.ActiveAt(time.Now()) }
+
+// ActiveAt reports whether the animation is in progress at time now.
+func (ca *ColorAnimator) ActiveAt(now time.Time) bool {
+	if ca.active && now.Sub(ca.start) >= ca.Duration {
 		ca.active = false
 	}
 	return ca.active
+}
+
+// progress returns how far an animation that started at start and lasts d
+// has got at time now, eased out (cubic), and whether it has finished. A
+// time before the start reads as the start.
+func progress(now, start time.Time, d time.Duration) (t float32, done bool) {
+	elapsed := now.Sub(start)
+	if elapsed >= d {
+		return 1, true
+	}
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	t = float32(elapsed) / float32(d)
+	return 1 - (1-t)*(1-t)*(1-t), false
 }
 
 func lerpProps(a, b StyleProps, t float32) StyleProps {

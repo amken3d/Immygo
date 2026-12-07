@@ -53,6 +53,16 @@ func (t *ToggleView) Slim() *ToggleView {
 	return t
 }
 
+// Label names the toggle for accessibility services and ui/uitest, which
+// find it by this text. It is not drawn: put a Text beside the toggle for
+// people to read.
+//
+//	ui.HStack(ui.Text("Dark mode"), ui.Toggle(false).Label("Dark mode"))
+func (t *ToggleView) Label(text string) *ToggleView {
+	t.toggle.Label = text
+	return t
+}
+
 // --- Modifier bridge ---
 
 func (t *ToggleView) Padding(dp unit.Dp) *Styled       { return Style(t).Padding(dp) }

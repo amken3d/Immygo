@@ -144,16 +144,16 @@ func (d *Dialog) Hide() {
 func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	// Animate fade
 	if d.Visible {
-		d.fadeAnim.SetTarget(1.0)
+		d.fadeAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		d.fadeAnim.SetTarget(0.0)
+		d.fadeAnim.SetTargetAt(gtx.Now, 0.0)
 	}
 
-	if d.fadeAnim.Active() {
+	if d.fadeAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
-	fade := d.fadeAnim.Value()
+	fade := d.fadeAnim.ValueAt(gtx.Now)
 	if fade < 0.01 {
 		d.wasOpen = false
 		return layout.Dimensions{}

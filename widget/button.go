@@ -6,6 +6,7 @@ import (
 	"time"
 
 	giofont "gioui.org/font"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -115,12 +116,12 @@ func (b *Button) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 		b.focusAnim = style.NewFloatAnimator(180*time.Millisecond, 0)
 	}
 	if focused {
-		b.focusAnim.SetTarget(1.0)
+		b.focusAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		b.focusAnim.SetTarget(0.0)
+		b.focusAnim.SetTargetAt(gtx.Now, 0.0)
 	}
-	focusProgress := b.focusAnim.Value()
-	if b.focusAnim.Active() {
+	focusProgress := b.focusAnim.ValueAt(gtx.Now)
+	if b.focusAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
@@ -144,6 +145,7 @@ func (b *Button) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	minW := gtx.Dp(b.MinWidth)
 
 	return b.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, false, b.Disabled)
 		return layout.Stack{Alignment: layout.Center}.Layout(gtx,
 			layout.Expanded(func(gtx layout.Context) layout.Dimensions {
 				size := gtx.Constraints.Min

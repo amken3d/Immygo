@@ -32,7 +32,9 @@ type Drawer struct {
 	open    bool
 
 	slideAnim *style.FloatAnimator
-	scrimTag  bool
+	// slideStart starts slideAnim at the next layout's frame time.
+	slideStart pendingTarget
+	scrimTag   bool
 }
 
 // NewDrawer creates a drawer.
@@ -65,13 +67,13 @@ func (d *Drawer) WithSide(side DrawerSide) *Drawer {
 // Open slides the drawer open.
 func (d *Drawer) Open() {
 	d.open = true
-	d.slideAnim.SetTarget(1.0)
+	d.slideStart.to(1.0)
 }
 
 // Close slides the drawer closed.
 func (d *Drawer) Close() {
 	d.open = false
-	d.slideAnim.SetTarget(0.0)
+	d.slideStart.to(0.0)
 }
 
 // Toggle opens or closes the drawer.
@@ -90,12 +92,13 @@ func (d *Drawer) IsOpen() bool {
 
 // Layout renders the drawer overlay. Call after your main content.
 func (d *Drawer) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-	progress := d.slideAnim.Value()
+	d.slideStart.start(gtx.Now, d.slideAnim)
+	progress := d.slideAnim.ValueAt(gtx.Now)
 	if progress < 0.01 && !d.open {
 		return layout.Dimensions{}
 	}
 
-	if d.slideAnim.Active() {
+	if d.slideAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 

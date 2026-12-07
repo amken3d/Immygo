@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"sort"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -304,56 +305,54 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 				}
 			}
 
-			// Row background
-			var bg color.NRGBA
-			if rowIdx == dg.SelectedRow {
-				bg = theme.WithAlpha(th.Palette.Primary, 30)
-			} else if dg.Striped && rowIdx%2 == 1 {
-				bg = th.Palette.SurfaceVariant
-			} else {
-				bg = th.Palette.Surface
-			}
-
-			// Hover
-			if click.Hovered() && rowIdx != dg.SelectedRow {
-				bg = theme.WithAlpha(th.Palette.Primary, 15)
-			}
-
-			fillRect(gtx, bg, size, 0)
-
-			// Cells
-			x := 0
-			for i := range dg.Columns {
-				w := colWidths[i]
-				off := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
-
-				cellText := ""
-				if i < len(row) {
-					cellText = row[i]
+			// The row is drawn inside its clickable, so its cells lie in
+			// the row's click area in the semantic tree.
+			return click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				describe(gtx, semantic.Button, rowIdx == dg.SelectedRow, false)
+				// Row background
+				var bg color.NRGBA
+				if rowIdx == dg.SelectedRow {
+					bg = theme.WithAlpha(th.Palette.Primary, 30)
+				} else if dg.Striped && rowIdx%2 == 1 {
+					bg = th.Palette.SurfaceVariant
+				} else {
+					bg = th.Palette.Surface
 				}
 
-				textOff := op.Offset(image.Pt(gtx.Dp(8), (rowH-gtx.Dp(14))/2)).Push(gtx.Ops)
-				lbl := NewLabel(cellText)
-				lbl.Layout(gtx, th)
-				textOff.Pop()
+				// Hover
+				if click.Hovered() && rowIdx != dg.SelectedRow {
+					bg = theme.WithAlpha(th.Palette.Primary, 15)
+				}
 
-				off.Pop()
-				x += w
-			}
+				fillRect(gtx, bg, size, 0)
 
-			// Row border
-			borderOff := op.Offset(image.Pt(0, rowH-1)).Push(gtx.Ops)
-			paint.FillShape(gtx.Ops, th.Palette.OutlineVariant, clip.Rect(image.Rectangle{Max: image.Pt(totalWidth, 1)}).Op())
-			borderOff.Pop()
+				// Cells
+				x := 0
+				for i := range dg.Columns {
+					w := colWidths[i]
+					off := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
 
-			// Clickable area
-			clickArea := clip.Rect(image.Rectangle{Max: size}).Push(gtx.Ops)
-			click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					cellText := ""
+					if i < len(row) {
+						cellText = row[i]
+					}
+
+					textOff := op.Offset(image.Pt(gtx.Dp(8), (rowH-gtx.Dp(14))/2)).Push(gtx.Ops)
+					lbl := NewLabel(cellText)
+					lbl.Layout(gtx, th)
+					textOff.Pop()
+
+					off.Pop()
+					x += w
+				}
+
+				// Row border
+				borderOff := op.Offset(image.Pt(0, rowH-1)).Push(gtx.Ops)
+				paint.FillShape(gtx.Ops, th.Palette.OutlineVariant, clip.Rect(image.Rectangle{Max: image.Pt(totalWidth, 1)}).Op())
+				borderOff.Pop()
+
 				return layout.Dimensions{Size: size}
 			})
-			clickArea.Pop()
-
-			return layout.Dimensions{Size: size}
 		})
 	}
 

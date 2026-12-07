@@ -4,6 +4,7 @@ import (
 	"image"
 	"time"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -95,31 +96,32 @@ func (r *RadioGroup) layoutOption(gtx layout.Context, th *theme.Theme, index int
 
 	selected := index == r.SelectedIndex
 	if selected {
-		r.anims[index].SetTarget(1.0)
+		r.anims[index].SetTargetAt(gtx.Now, 1.0)
 	} else {
-		r.anims[index].SetTarget(0.0)
+		r.anims[index].SetTargetAt(gtx.Now, 0.0)
 	}
 	if r.focusAnims[index] == nil {
 		r.focusAnims[index] = style.NewFloatAnimator(180*time.Millisecond, 0)
 	}
 	if gtx.Focused(&r.clickables[index]) {
-		r.focusAnims[index].SetTarget(1.0)
+		r.focusAnims[index].SetTargetAt(gtx.Now, 1.0)
 	} else {
-		r.focusAnims[index].SetTarget(0.0)
+		r.focusAnims[index].SetTargetAt(gtx.Now, 0.0)
 	}
 
-	if r.anims[index].Active() || r.focusAnims[index].Active() {
+	if r.anims[index].ActiveAt(gtx.Now) || r.focusAnims[index].ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
 	circleSize := gtx.Dp(unit.Dp(20))
 
 	return r.clickables[index].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.RadioButton, selected, false)
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				size := image.Point{X: circleSize, Y: circleSize}
-				progress := r.anims[index].Value()
-				focusProgress := r.focusAnims[index].Value()
+				progress := r.anims[index].ValueAt(gtx.Now)
+				focusProgress := r.focusAnims[index].ValueAt(gtx.Now)
 
 				// Focus glow ring around the circle
 				if focusProgress > 0.01 {

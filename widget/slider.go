@@ -7,6 +7,7 @@ import (
 	"gioui.org/gesture"
 	"gioui.org/io/event"
 	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -22,6 +23,9 @@ type Slider struct {
 	Min      float32
 	Max      float32
 	OnChange func(float32)
+	// Label names the slider in the semantic tree (for accessibility
+	// services and ui/uitest). It is not drawn.
+	Label string
 
 	drag     gesture.Drag
 	dragging bool
@@ -106,6 +110,9 @@ func (s *Slider) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	defer clip.Rect(image.Rectangle{Max: size}).Push(gtx.Ops).Pop()
 	event.Op(gtx.Ops, &s.drag)
 	s.drag.Add(gtx.Ops)
+	if s.Label != "" {
+		semantic.LabelOp(s.Label).Add(gtx.Ops)
+	}
 
 	trackY := (height - trackHeight) / 2
 

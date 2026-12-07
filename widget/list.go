@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -123,6 +124,7 @@ func (lv *ListView) layoutItem(gtx layout.Context, th *theme.Theme, item *ListIt
 	}
 
 	return item.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, selected, false)
 		return layout.Stack{}.Layout(gtx,
 			layout.Expanded(func(gtx layout.Context) layout.Dimensions {
 				size := image.Point{X: gtx.Constraints.Max.X, Y: gtx.Constraints.Min.Y}
@@ -230,6 +232,7 @@ func (tb *TabBar) layoutTab(gtx layout.Context, th *theme.Theme, index int) layo
 	}
 
 	return tb.clickables[index].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, selected, false)
 		return layout.Stack{Alignment: layout.S}.Layout(gtx,
 			layout.Stacked(func(gtx layout.Context) layout.Dimensions {
 				inset := layout.Inset{

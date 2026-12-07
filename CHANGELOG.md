@@ -6,6 +6,15 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ### Behaviour changes
 
+- **Widgets animate on `gtx.Now`, not the wall clock.** A program that
+  lays widgets out with a `layout.Context` it builds itself must set
+  `Now`, or animations stay at their start: a dialog, dropdown or drawer
+  never opens. `ui.Layout` fills in the wall clock when `Now` is zero;
+  `widget` users calling `Layout` directly do not get that. An animation
+  or timer started outside a frame (a dialog's `Show`, a snackbar's
+  `Show`) now starts at the next frame, so a snackbar's timeout counts
+  from when it is first drawn. Migration: set `Now: time.Now()` (or the
+  frame time) in contexts you build.
 - **The MCP server no longer has `immygo_generate_code`.** `immygo mcp`
   now answers only from what is built into it (`immygo_widget_catalog` and
   `immygo_search_docs`) and makes no network calls. The tool picked an AI
@@ -23,6 +32,18 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ### Added
 
+- Widgets report their role (button, checkbox, radio button, switch,
+  editor), whether they are selected or disabled, and their label to Gio's
+  semantic tree, which accessibility services read. New `Label` methods on
+  `Toggle`, `Slider`, `Input` and `Styled` name widgets that have no text
+  of their own; an `Input` without one uses its placeholder. A label is
+  not drawn.
+- `style` animators have variants that take the frame time
+  (`SetTargetAt`, `ValueAt`, `ActiveAt`, `TransitionToAt`, `CurrentAt`).
+  ImmyGo's widgets now animate on the frame time (`gtx.Now`) instead of
+  the wall clock, so a test can move time forward without sleeping. In
+  `ui.Run` nothing changes on screen (see Behaviour changes for programs
+  that lay widgets out themselves).
 - A container image of the MCP server (`Dockerfile`) and its MCP Registry
   entry (`server.json`). From the next release, each release tag pushes
   the image to `ghcr.io/amken3d/immygo` and lists the server in the

@@ -34,6 +34,13 @@ func (s *SliderView) OnChange(fn func(float32)) *SliderView {
 	return s
 }
 
+// Label names the slider for accessibility services and ui/uitest, which
+// find it by this text. It is not drawn.
+func (s *SliderView) Label(text string) *SliderView {
+	s.slider.Label = text
+	return s
+}
+
 // Value returns the current slider value (between min and max).
 func (s *SliderView) Value() float32 {
 	return s.slider.ActualValue()

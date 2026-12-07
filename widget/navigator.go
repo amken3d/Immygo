@@ -39,9 +39,11 @@ type Navigator struct {
 
 	// Animation state
 	slideAnim *style.FloatAnimator
-	pushing   bool // true = push animation, false = pop animation
-	oldPage   string
-	animating bool
+	// slideStart starts slideAnim at the next layout's frame time.
+	slideStart pendingTarget
+	pushing    bool // true = push animation, false = pop animation
+	oldPage    string
+	animating  bool
 }
 
 // NewNavigator creates a new navigator.
@@ -83,7 +85,7 @@ func (n *Navigator) Push(name string) {
 		n.pushing = true
 		n.animating = true
 		n.slideAnim = style.NewFloatAnimator(n.duration, 0.0)
-		n.slideAnim.SetTarget(1.0)
+		n.slideStart.to(1.0)
 	}
 	n.stack = append(n.stack, name)
 }
@@ -98,7 +100,7 @@ func (n *Navigator) Pop() {
 	n.pushing = false
 	n.animating = true
 	n.slideAnim = style.NewFloatAnimator(n.duration, 0.0)
-	n.slideAnim.SetTarget(1.0)
+	n.slideStart.to(1.0)
 }
 
 // Replace replaces the current page without animation.
@@ -134,6 +136,9 @@ func (n *Navigator) StackDepth() int {
 
 // Layout renders the current page with transition animation.
 func (n *Navigator) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
+	if n.slideAnim != nil {
+		n.slideStart.start(gtx.Now, n.slideAnim)
+	}
 	if len(n.stack) == 0 {
 		return layout.Dimensions{Size: gtx.Constraints.Min}
 	}
@@ -151,8 +156,8 @@ func (n *Navigator) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 	// If animating, render both old and new pages
 	if n.animating && n.oldPage != "" {
-		progress := n.slideAnim.Value()
-		if n.slideAnim.Active() {
+		progress := n.slideAnim.ValueAt(gtx.Now)
+		if n.slideAnim.ActiveAt(gtx.Now) {
 			gtx.Execute(op.InvalidateCmd{})
 		} else {
 			n.animating = false

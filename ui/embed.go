@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"time"
+
 	"gioui.org/layout"
 
 	"github.com/amken3d/immygo/theme"
@@ -10,6 +12,10 @@ import (
 // their own Gio event loop, or render offscreen, instead of calling Run:
 // embedding ImmyGo views in an existing Gio window, or recording the
 // README's GIFs (see scripts/readme-gifs).
+//
+// Widgets animate on gtx.Now, the frame time. A context built by hand
+// without Now gets the wall clock, so animations still run; set Now
+// yourself to control time.
 //
 //	for {
 //	    switch e := w.Event().(type) {
@@ -27,6 +33,9 @@ import (
 func Layout(gtx layout.Context, th *theme.Theme, v View) layout.Dimensions {
 	if v == nil {
 		return layout.Dimensions{}
+	}
+	if gtx.Now.IsZero() {
+		gtx.Now = time.Now()
 	}
 	return v.layout(gtx, th)
 }

@@ -3,6 +3,7 @@ package widget
 import (
 	"gioui.org/io/event"
 	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -38,8 +39,10 @@ type ContextMenu struct {
 	pos        image.Point
 	itemClicks []giowidget.Clickable
 	openAnim   *style.FloatAnimator
-	hovered    int
-	tag        bool // event tag
+	// openStart starts openAnim at the next layout's frame time.
+	openStart pendingTarget
+	hovered   int
+	tag       bool // event tag
 }
 
 // NewContextMenu creates a context menu with the given items.
@@ -58,13 +61,13 @@ func (cm *ContextMenu) Show(pos image.Point) {
 	cm.open = true
 	cm.pos = pos
 	cm.openAnim = style.NewFloatAnimator(150*time.Millisecond, 0.0)
-	cm.openAnim.SetTarget(1.0)
+	cm.openStart.to(1.0)
 }
 
 // Hide closes the menu.
 func (cm *ContextMenu) Hide() {
 	cm.open = false
-	cm.openAnim.SetTarget(0.0)
+	cm.openStart.to(0.0)
 }
 
 // IsOpen returns whether the menu is visible.
@@ -104,15 +107,16 @@ func (cm *ContextMenu) LayoutTrigger(gtx layout.Context, th *theme.Theme, child 
 // LayoutOverlay renders the context menu popup. Call this at the end of your layout,
 // after all other content, so it renders on top.
 func (cm *ContextMenu) LayoutOverlay(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-	if !cm.open && !cm.openAnim.Active() {
+	cm.openStart.start(gtx.Now, cm.openAnim)
+	if !cm.open && !cm.openAnim.ActiveAt(gtx.Now) {
 		return layout.Dimensions{}
 	}
 
-	if cm.openAnim.Active() {
+	if cm.openAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
-	progress := cm.openAnim.Value()
+	progress := cm.openAnim.ValueAt(gtx.Now)
 	if progress < 0.01 && !cm.open {
 		return layout.Dimensions{}
 	}
@@ -225,28 +229,28 @@ func (cm *ContextMenu) LayoutOverlay(gtx layout.Context, th *theme.Theme) layout
 			textColor = theme.WithAlpha(th.Palette.OnSurface, 80)
 		}
 
-		// Icon (if set)
-		textX := gtx.Dp(unit.Dp(12))
-		if item.Icon != IconNone {
-			iconOff := op.Offset(image.Pt(gtx.Dp(10), (itemHeight-gtx.Dp(16))/2)).Push(gtx.Ops)
-			icon := NewIcon(item.Icon).WithSize(16).WithColor(textColor)
-			icon.Layout(gtx, th)
-			iconOff.Pop()
-			textX = gtx.Dp(unit.Dp(36))
-		}
-
-		// Label
-		labelOff := op.Offset(image.Pt(textX, (itemHeight-gtx.Dp(14))/2)).Push(gtx.Ops)
-		lbl := NewLabel(item.Label).WithColor(textColor)
-		lbl.Layout(gtx, th)
-		labelOff.Pop()
-
-		// Clickable area
-		clickArea := clip.Rect(image.Rectangle{Max: itemSize}).Push(gtx.Ops)
+		// The entry is drawn inside its clickable, so its label lies in
+		// the entry's click area in the semantic tree.
 		cm.itemClicks[i].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			describe(gtx, semantic.Button, false, item.Disabled)
+			// Icon (if set)
+			textX := gtx.Dp(unit.Dp(12))
+			if item.Icon != IconNone {
+				iconOff := op.Offset(image.Pt(gtx.Dp(10), (itemHeight-gtx.Dp(16))/2)).Push(gtx.Ops)
+				icon := NewIcon(item.Icon).WithSize(16).WithColor(textColor)
+				icon.Layout(gtx, th)
+				iconOff.Pop()
+				textX = gtx.Dp(unit.Dp(36))
+			}
+
+			// Label
+			labelOff := op.Offset(image.Pt(textX, (itemHeight-gtx.Dp(14))/2)).Push(gtx.Ops)
+			lbl := NewLabel(item.Label).WithColor(textColor)
+			lbl.Layout(gtx, th)
+			labelOff.Pop()
+
 			return layout.Dimensions{Size: itemSize}
 		})
-		clickArea.Pop()
 
 		itemOff.Pop()
 		yOff += itemHeight
