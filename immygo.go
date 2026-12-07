@@ -55,4 +55,4 @@ package immygo
 // Version is the ImmyGo release, without the leading "v". The CLI, the
 // projects `immygo new` creates and the Claude Code plugin all use it; tests
 // check it against the CHANGELOG and the plugin manifests.
-const Version = "0.1.8"
+const Version = "0.2.0"

@@ -9,7 +9,7 @@
       "name": "immygo",
       "source": "./",
       "description": "Build desktop and web apps with ImmyGo, a lightweight alternative to Electron and Tauri written in Go: the ImmyGo skill and the immygo MCP server.",
-      "version": "0.1.8"
+      "version": "0.2.0"
     }
   ]
 }

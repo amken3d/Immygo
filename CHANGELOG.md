@@ -2,7 +2,7 @@
 
 All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
-## Unreleased
+## v0.2.0 (2026-12-07)
 
 ### Behaviour changes
 
