@@ -8,11 +8,11 @@
     "source": "github"
   },
   "websiteUrl": "https://immygo.app",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/amken3d/immygo:0.1.8",
+      "identifier": "ghcr.io/amken3d/immygo:0.2.0",
       "transport": {
         "type": "stdio"
       }

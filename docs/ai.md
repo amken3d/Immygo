@@ -522,7 +522,7 @@ server (`/plugin marketplace add amken3d/immygo`, then
   "mcpServers": {
     "immygo": {
       "command": "go",
-      "args": ["run", "github.com/amken3d/immygo/cmd/immygo@v0.1.8", "mcp"]
+      "args": ["run", "github.com/amken3d/immygo/cmd/immygo@v0.2.0", "mcp"]
     }
   }
 }
