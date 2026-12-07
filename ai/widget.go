@@ -136,7 +136,7 @@ func (cp *ChatPanel) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensio
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return cp.layoutInput(gtx, th)
+			return cp.layoutInput(gtx, th, sending)
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			cp.mu.Lock()
@@ -163,7 +163,9 @@ func (cp *ChatPanel) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensio
 	)
 }
 
-func (cp *ChatPanel) layoutInput(gtx layout.Context, th *theme.Theme) layout.Dimensions {
+// layoutInput draws the input row; sending dims the send button. Layout
+// reads it under the lock, as the reply goroutine writes it.
+func (cp *ChatPanel) layoutInput(gtx layout.Context, th *theme.Theme, sending bool) layout.Dimensions {
 	return layout.Stack{}.Layout(gtx,
 		layout.Expanded(func(gtx layout.Context) layout.Dimensions {
 			size := image.Point{X: gtx.Constraints.Max.X, Y: gtx.Constraints.Min.Y}
@@ -200,7 +202,7 @@ func (cp *ChatPanel) layoutInput(gtx layout.Context, th *theme.Theme) layout.Dim
 						size := image.Point{X: gtx.Dp(unit.Dp(32)), Y: gtx.Dp(unit.Dp(32))}
 						return cp.SendBtn.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 							bgCol := th.Palette.Primary
-							if cp.sending {
+							if sending {
 								bgCol = theme.WithAlpha(th.Palette.Primary, 100)
 							}
 							rr := clip.UniformRRect(image.Rectangle{Max: size}, size.X/2)

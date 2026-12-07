@@ -79,6 +79,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   are embedded in the binary (the new `docs` package), so search no longer
   depends on finding the source tree.
 
+### Fixed
+
+- `ai.ChatPanel` no longer has a data race between drawing and the reply
+  arriving: it read whether a reply was pending without the lock the
+  reply's goroutine writes it under.
+
 ## v0.1.8 (2026-12-06)
 
 ### Added
