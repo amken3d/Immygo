@@ -12,6 +12,7 @@ import (
 )
 
 //go:generate go run ../internal/apiindex/cmd/apiindex -import github.com/amken3d/immygo/ui -o immygo/reference/api.md ../ui
+//go:generate go run ../internal/apiindex/cmd/apiindex -import github.com/amken3d/immygo/ui/uitest -o immygo/reference/uitest.md ../ui/uitest
 
 // FS holds immygo/ (the skill) and templates/.
 //
@@ -19,16 +20,16 @@ import (
 var FS embed.FS
 
 // Topics are the names Doc accepts.
-var Topics = []string{"skill", "api", "recipes", "pitfalls"}
+var Topics = []string{"skill", "api", "recipes", "pitfalls", "testing", "uitest"}
 
 // Doc returns one part of the skill: "skill" (or "") for SKILL.md, or
-// "api", "recipes" or "pitfalls" for that reference.
+// "api", "recipes", "pitfalls", "testing" or "uitest" for that reference.
 func Doc(topic string) (string, error) {
 	path := ""
 	switch topic {
 	case "", "skill":
 		path = "immygo/SKILL.md"
-	case "api", "recipes", "pitfalls":
+	case "api", "recipes", "pitfalls", "testing", "uitest":
 		path = "immygo/reference/" + topic + ".md"
 	default:
 		return "", fmt.Errorf("unknown topic %q (want one of %s)", topic, strings.Join(Topics, ", "))

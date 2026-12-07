@@ -40,6 +40,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ### Added
 
+- `ui/uitest` drives views from `go test` with no display or GPU: find
+  widgets by the text a person sees, click, type, press keys, scroll,
+  drag, hover and right-click, and move time with `Advance`. The skill has
+  a page on it (`immygo docs testing`) and its API index
+  (`immygo docs uitest`). `ui.CheckView` calls from parallel tests now wait
+  for each other instead of racing.
 - Widgets report their role (button, checkbox, radio button, switch,
   editor), whether they are selected or disabled, and their label to Gio's
   semantic tree, which accessibility services read. New `Label` methods on

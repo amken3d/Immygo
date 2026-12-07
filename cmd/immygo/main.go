@@ -6,7 +6,7 @@
 //	immygo new <name> [--ai "desc"] [--provider X] [--model Y]
 //	immygo mcp                       Start MCP server (stdio)
 //	immygo agent init                Write AGENTS.md, CLAUDE.md and .mcp.json
-//	immygo docs [topic]              Print the ImmyGo guide (api, recipes, pitfalls)
+//	immygo docs [topic]              Print the ImmyGo guide (api, recipes, pitfalls, testing, uitest)
 //	immygo version                   Print version
 package main
 
@@ -189,7 +189,8 @@ Commands:
   new <name> --ai "desc"    Scaffold with AI-generated code from description
   mcp                       Start MCP server for AI tool integration (stdio JSON-RPC)
   agent init                Write AGENTS.md, CLAUDE.md and .mcp.json for coding agents (never overwrites)
-  docs [topic]              Print the ImmyGo guide for agents; topic: api, recipes or pitfalls
+  docs [topic]              Print the ImmyGo guide for agents; topic: api, recipes,
+                            pitfalls, testing or uitest
   version                   Print version info
   help                      Show this help
 

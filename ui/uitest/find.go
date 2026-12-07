@@ -12,6 +12,8 @@ import (
 // Role is what kind of control a Node is.
 type Role int
 
+// The roles a Node can have: the kind of control, or RoleOther for text in
+// no control and for controls of other kinds (a Slider).
 const (
 	RoleOther Role = iota
 	RoleButton
@@ -21,6 +23,8 @@ const (
 	RoleSwitch
 )
 
+// String returns the role's name, as failure messages show it: "Button",
+// "CheckBox", "Editor", "RadioButton", "Switch" or "Other".
 func (r Role) String() string {
 	switch r {
 	case RoleButton:
