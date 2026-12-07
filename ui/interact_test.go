@@ -316,3 +316,69 @@ func TestInteractAccordion(t *testing.T) {
 		t.Errorf("toggles %v; content on screen %v", toggled, app.Has("the details"))
 	}
 }
+
+// Values set from code (not by a person) show on the next frame.
+func TestInteractSetters(t *testing.T) {
+	agree := ui.Checkbox("Agree", false)
+	dark := ui.Toggle(false).Label("Dark mode")
+	vol := ui.Slider(0, 10, 0).Label("Volume")
+	prog := ui.Progress(0)
+	size := ui.RadioGroup("Small", "Large")
+	dd := ui.Dropdown("Old").Placeholder("Pick")
+	rows := make([][]string, 100)
+	for i := range rows {
+		rows[i] = []string{fmt.Sprintf("row %d", i)}
+	}
+	grid := ui.DataGrid(ui.Col("Name")).Rows(rows)
+	app := uitest.New(t, func() ui.View {
+		return ui.VStack(agree, dark, vol.Width(200), prog, size, dd, grid.Height(150))
+	})
+
+	agree.SetValue(true)
+	dark.SetValue(true)
+	vol.SetValue(7)
+	prog.SetValue(0.5)
+	if !app.Find("Agree").Selected || !app.Find("Dark mode").Selected || vol.Value() != 7 {
+		t.Error("SetValue did not show")
+	}
+	app.Click("Large")
+	if size.SelectedText() != "Large" {
+		t.Errorf("SelectedText %q", size.SelectedText())
+	}
+	dd.SetItems([]string{"New"})
+	app.Click("Pick")
+	app.Advance(time.Second)
+	if !app.Has("New") || app.Has("Old") {
+		t.Error("SetItems did not replace the options")
+	}
+	grid.ScrollToRow(80)
+	if !app.Has("row 80") || app.Has("row 0") {
+		t.Error("ScrollToRow did not bring row 80 into view")
+	}
+}
+
+// Overlays closed from code disappear.
+func TestInteractCloseFromCode(t *testing.T) {
+	t.Run("dialog", func(t *testing.T) {
+		dlg := ui.Dialog("Sure?")
+		app := uitest.New(t, func() ui.View { return dlg })
+		dlg.Show()
+		app.Advance(time.Second)
+		dlg.Hide()
+		app.Advance(time.Second)
+		if app.Has("Sure?") || dlg.Visible() {
+			t.Error("the dialog is still shown after Hide")
+		}
+	})
+	t.Run("drawer", func(t *testing.T) {
+		drawer := ui.Drawer(ui.Text("Inbox"))
+		app := uitest.New(t, func() ui.View { return drawer })
+		drawer.Open()
+		app.Advance(time.Second)
+		drawer.Close()
+		app.Advance(time.Second)
+		if app.Has("Inbox") || drawer.IsOpen() {
+			t.Error("the drawer is still open after Close")
+		}
+	})
+}
