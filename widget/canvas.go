@@ -717,10 +717,11 @@ func (c *Canvas) screenToWorld(p f32.Point) (float32, float32) {
 // The canvas uses an affine transform; "viewport" here means the
 // world-space rectangle that maps to the widget's allocated rect at
 // the current pan/zoom. We require:
-//   nx               >= viewport.MinX  (left edge of node onscreen)
-//   nx + nodeWidth   <= viewport.MaxX  (right edge of node onscreen)
-//   ny               >= viewport.MinY
-//   ny + nodeHeight  <= viewport.MaxY
+//
+//	nx               >= viewport.MinX  (left edge of node onscreen)
+//	nx + nodeWidth   <= viewport.MaxX  (right edge of node onscreen)
+//	ny               >= viewport.MinY
+//	ny + nodeHeight  <= viewport.MaxY
 //
 // If the node is wider/taller than the viewport at the current zoom,
 // we pin its top-left corner to the viewport's top-left so the user can

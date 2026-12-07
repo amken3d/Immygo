@@ -67,9 +67,12 @@ type Node struct {
 	// that is on, and the current tab, item or row.
 	Selected bool
 	Disabled bool
-	// Bounds is the node's area in the window, in dp. For text in no
+	// Bounds is the part of the node that shows in the window, in dp:
+	// cut by the scroll areas and controls around it. For text in no
 	// control it starts where the text starts but spans the space the
-	// text was given.
+	// text was given; in a Scroll that runs to the end of the content, so
+	// text scrolled past the top can still count as on screen. Check
+	// controls, or text in a ScrollList, when scrolling matters.
 	Bounds image.Rectangle
 }
 
@@ -231,7 +234,8 @@ func (a *App) find(label string) match {
 		for i, m := range ms {
 			parts[i] = fmt.Sprintf("%v at %v", m.node, m.node.Bounds.Min)
 		}
-		a.tb.Fatalf("uitest: %d matches for %q on screen: %s", len(ms), label, strings.Join(parts, ", "))
+		a.tb.Fatalf("uitest: %d matches for %q on screen: %s; to act on one, take its Bounds from FindAll and use ClickAt",
+			len(ms), label, strings.Join(parts, ", "))
 	}
 	return match{}
 }

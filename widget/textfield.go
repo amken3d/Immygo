@@ -139,9 +139,6 @@ func (t *TextField) SetText(s string) {
 	t.Editor.SetText(s)
 }
 
-// Layout renders the text field with animated focus effects.
-// Follows Gio's material.Editor pattern: Editor.Layout is called directly
-// (not inside layout.Stack) so that event routing works correctly.
 // semanticLabel is the field's name in the semantic tree: its Label, or
 // else its placeholder.
 func (t *TextField) semanticLabel() string {
@@ -151,6 +148,9 @@ func (t *TextField) semanticLabel() string {
 	return t.Placeholder
 }
 
+// Layout renders the text field with animated focus effects.
+// Follows Gio's material.Editor pattern: Editor.Layout is called directly
+// (not inside layout.Stack) so that event routing works correctly.
 func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	// Process editor events (required for Editor to work)
 	for {

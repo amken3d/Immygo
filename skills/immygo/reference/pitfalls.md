@@ -203,6 +203,20 @@ only when the test says so.
 **Fix.** Call `app.Advance(time.Second)` after opening or closing them. A
 snackbar's timeout is moved the same way.
 
+### `Click` fails with "2 matches", as on an open dropdown
+
+**Cause.** Two things on screen have the label: an open dropdown shows the
+chosen option both in its header and in its list, and rows often repeat a
+button's label.
+
+**Fix.** Click the one you mean by position:
+
+```go no-compile
+opts := app.FindAll("Green")
+b := opts[len(opts)-1].Bounds // the list is drawn below the header
+app.ClickAt(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2)
+```
+
 ### A uitest test fails with `[IMMYGO_DEBUG] WARNING`
 
 **Cause.** As in the app: usually a stateful widget made inside the build

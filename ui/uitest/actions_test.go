@@ -190,3 +190,22 @@ func TestClicksAreNotADoubleClick(t *testing.T) {
 		t.Errorf("two clicks selected %v", sel)
 	}
 }
+
+// A control half scrolled out of view is clicked in the part that shows:
+// its centre is outside the scroll area, where a click would miss it.
+func TestClickHalfScrolledControl(t *testing.T) {
+	clicked := false
+	app := New(t, func() ui.View {
+		return ui.VStack(
+			ui.Scroll(ui.VStack(ui.FixedSpacer(0, 90), ui.Button("half").OnClick(func() { clicked = true }))).Height(100),
+			ui.Text("below"),
+		)
+	})
+	if b := app.Find("half").Bounds; b.Max.Y > 100 || b.Min.Y < 90 {
+		t.Fatalf("visible part %v, want it within the scroll area, from y 90 to 100", b)
+	}
+	app.Click("half")
+	if !clicked {
+		t.Error("the click missed the visible part of the button")
+	}
+}
