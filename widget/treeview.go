@@ -4,6 +4,7 @@ import (
 	"image"
 	"time"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -151,24 +152,6 @@ func (tv *TreeView) layoutNode(gtx layout.Context, th *theme.Theme, node *TreeNo
 
 	size := image.Pt(totalWidth, nodeH)
 
-	// Selection highlight
-	if node == tv.Selected {
-		bg := theme.WithAlpha(th.Palette.Primary, 25)
-		fillRect(gtx, bg, size, 0)
-
-		// Left accent
-		accentOff := op.Offset(image.Pt(0, gtx.Dp(4))).Push(gtx.Ops)
-		accentSize := image.Pt(gtx.Dp(3), nodeH-gtx.Dp(8))
-		fillRect(gtx, th.Palette.Primary, accentSize, gtx.Dp(2))
-		accentOff.Pop()
-	}
-
-	// Hover highlight
-	if node.clickable.Hovered() && node != tv.Selected {
-		hoverBg := theme.WithAlpha(th.Palette.Primary, 12)
-		fillRect(gtx, hoverBg, size, 0)
-	}
-
 	// Click handling
 	if node.clickable.Clicked(gtx) {
 		gtx.Execute(op.InvalidateCmd{})
@@ -186,63 +169,79 @@ func (tv *TreeView) layoutNode(gtx layout.Context, th *theme.Theme, node *TreeNo
 		}
 	}
 
-	x := indent + gtx.Dp(8)
+	// The row is drawn inside its clickable, so its label lies in the
+	// row's click area in the semantic tree.
+	return node.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, node == tv.Selected, false)
+		// Selection highlight
+		if node == tv.Selected {
+			bg := theme.WithAlpha(th.Palette.Primary, 25)
+			fillRect(gtx, bg, size, 0)
 
-	// Expand/collapse chevron for nodes with children
-	if len(node.Children) > 0 {
-		chevronOff := op.Offset(image.Pt(x, (nodeH-gtx.Dp(16))/2)).Push(gtx.Ops)
+			// Left accent
+			accentOff := op.Offset(image.Pt(0, gtx.Dp(4))).Push(gtx.Ops)
+			accentSize := image.Pt(gtx.Dp(3), nodeH-gtx.Dp(8))
+			fillRect(gtx, th.Palette.Primary, accentSize, gtx.Dp(2))
+			accentOff.Pop()
+		}
 
-		progress := float32(0)
-		if node.expandAnim != nil {
-			progress = node.expandAnim.ValueAt(gtx.Now)
-			if node.expandAnim.ActiveAt(gtx.Now) {
-				gtx.Execute(op.InvalidateCmd{})
+		// Hover highlight
+		if node.clickable.Hovered() && node != tv.Selected {
+			hoverBg := theme.WithAlpha(th.Palette.Primary, 12)
+			fillRect(gtx, hoverBg, size, 0)
+		}
+
+		x := indent + gtx.Dp(8)
+
+		// Expand/collapse chevron for nodes with children
+		if len(node.Children) > 0 {
+			chevronOff := op.Offset(image.Pt(x, (nodeH-gtx.Dp(16))/2)).Push(gtx.Ops)
+
+			progress := float32(0)
+			if node.expandAnim != nil {
+				progress = node.expandAnim.ValueAt(gtx.Now)
+				if node.expandAnim.ActiveAt(gtx.Now) {
+					gtx.Execute(op.InvalidateCmd{})
+				}
 			}
+
+			// Draw chevron (rotated based on progress)
+			chevronIcon := IconChevronRight
+			if progress > 0.5 {
+				chevronIcon = IconChevronDown
+			}
+			chevronView := NewIcon(chevronIcon).WithSize(14).WithColor(th.Palette.OnSurface)
+			chevronView.Layout(gtx, th)
+			chevronOff.Pop()
+			x += gtx.Dp(20)
+		} else {
+			x += gtx.Dp(20) // align with siblings that have chevrons
 		}
 
-		// Draw chevron (rotated based on progress)
-		chevronIcon := IconChevronRight
-		if progress > 0.5 {
-			chevronIcon = IconChevronDown
+		// Node icon
+		if node.Icon != IconNone {
+			iconOff := op.Offset(image.Pt(x, (nodeH-gtx.Dp(16))/2)).Push(gtx.Ops)
+			icon := NewIcon(node.Icon).WithSize(16).WithColor(th.Palette.OnSurface)
+			icon.Layout(gtx, th)
+			iconOff.Pop()
+			x += gtx.Dp(22)
 		}
-		chevronView := NewIcon(chevronIcon).WithSize(14).WithColor(th.Palette.OnSurface)
-		chevronView.Layout(gtx, th)
-		chevronOff.Pop()
-		x += gtx.Dp(20)
-	} else {
-		x += gtx.Dp(20) // align with siblings that have chevrons
-	}
 
-	// Node icon
-	if node.Icon != IconNone {
-		iconOff := op.Offset(image.Pt(x, (nodeH-gtx.Dp(16))/2)).Push(gtx.Ops)
-		icon := NewIcon(node.Icon).WithSize(16).WithColor(th.Palette.OnSurface)
-		icon.Layout(gtx, th)
-		iconOff.Pop()
-		x += gtx.Dp(22)
-	}
+		// Label
+		labelOff := op.Offset(image.Pt(x, (nodeH-gtx.Dp(14))/2)).Push(gtx.Ops)
+		lbl := NewLabel(node.Label)
+		if node == tv.Selected {
+			lbl = lbl.WithColor(th.Palette.Primary)
+		}
+		lbl.Layout(gtx, th)
+		labelOff.Pop()
 
-	// Label
-	labelOff := op.Offset(image.Pt(x, (nodeH-gtx.Dp(14))/2)).Push(gtx.Ops)
-	lbl := NewLabel(node.Label)
-	if node == tv.Selected {
-		lbl = lbl.WithColor(th.Palette.Primary)
-	}
-	lbl.Layout(gtx, th)
-	labelOff.Pop()
+		// Bottom border
+		borderOff := op.Offset(image.Pt(indent, nodeH-1)).Push(gtx.Ops)
+		borderSize := image.Pt(totalWidth-indent, 1)
+		paint.FillShape(gtx.Ops, theme.WithAlpha(th.Palette.OutlineVariant, 60), clip.Rect(image.Rectangle{Max: borderSize}).Op())
+		borderOff.Pop()
 
-	// Bottom border
-	borderOff := op.Offset(image.Pt(indent, nodeH-1)).Push(gtx.Ops)
-	borderSize := image.Pt(totalWidth-indent, 1)
-	paint.FillShape(gtx.Ops, theme.WithAlpha(th.Palette.OutlineVariant, 60), clip.Rect(image.Rectangle{Max: borderSize}).Op())
-	borderOff.Pop()
-
-	// Clickable area
-	clickArea := clip.Rect(image.Rectangle{Max: size}).Push(gtx.Ops)
-	node.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Dimensions{Size: size}
 	})
-	clickArea.Pop()
-
-	return layout.Dimensions{Size: size}
 }

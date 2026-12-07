@@ -4,6 +4,7 @@ import (
 	"image"
 	"time"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -117,35 +118,35 @@ func (a *Accordion) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 		headerOff := op.Offset(image.Pt(0, y)).Push(gtx.Ops)
 		headerSize := image.Pt(totalWidth, headerH)
 
-		// Header background
-		headerBg := th.Palette.Surface
-		if item.clickable.Hovered() {
-			headerBg = th.Palette.SurfaceVariant
-		}
-		fillRect(gtx, headerBg, headerSize, 0)
-
-		// Title text
-		textOff := op.Offset(image.Pt(gtx.Dp(16), (headerH-gtx.Dp(14))/2)).Push(gtx.Ops)
-		lbl := NewLabel(item.Title).WithStyle(LabelTitle)
-		lbl.Layout(gtx, th)
-		textOff.Pop()
-
-		// Chevron
-		chevronX := totalWidth - gtx.Dp(32)
-		chevronOff := op.Offset(image.Pt(chevronX, (headerH-gtx.Dp(16))/2)).Push(gtx.Ops)
-		chevronIcon := IconChevronDown
-		if progress < 0.5 {
-			chevronIcon = IconChevronRight
-		}
-		NewIcon(chevronIcon).WithSize(16).WithColor(th.Palette.OnSurface).Layout(gtx, th)
-		chevronOff.Pop()
-
-		// Header clickable
-		clickArea := clip.Rect(image.Rectangle{Max: headerSize}).Push(gtx.Ops)
+		// The header is drawn inside its clickable, so its title lies in
+		// the header's click area in the semantic tree.
 		item.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			describe(gtx, semantic.Button, false, false)
+			// Header background
+			headerBg := th.Palette.Surface
+			if item.clickable.Hovered() {
+				headerBg = th.Palette.SurfaceVariant
+			}
+			fillRect(gtx, headerBg, headerSize, 0)
+
+			// Title text
+			textOff := op.Offset(image.Pt(gtx.Dp(16), (headerH-gtx.Dp(14))/2)).Push(gtx.Ops)
+			lbl := NewLabel(item.Title).WithStyle(LabelTitle)
+			lbl.Layout(gtx, th)
+			textOff.Pop()
+
+			// Chevron
+			chevronX := totalWidth - gtx.Dp(32)
+			chevronOff := op.Offset(image.Pt(chevronX, (headerH-gtx.Dp(16))/2)).Push(gtx.Ops)
+			chevronIcon := IconChevronDown
+			if progress < 0.5 {
+				chevronIcon = IconChevronRight
+			}
+			NewIcon(chevronIcon).WithSize(16).WithColor(th.Palette.OnSurface).Layout(gtx, th)
+			chevronOff.Pop()
+
 			return layout.Dimensions{Size: headerSize}
 		})
-		clickArea.Pop()
 
 		// Header bottom border
 		borderOff := op.Offset(image.Pt(0, headerH-1)).Push(gtx.Ops)

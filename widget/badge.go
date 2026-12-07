@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -71,6 +72,9 @@ func (b *Badge) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	bg, fg := b.colors(th)
 
 	return b.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		if b.OnClick != nil {
+			describe(gtx, semantic.Button, false, false)
+		}
 		return layout.Stack{}.Layout(gtx,
 			layout.Expanded(func(gtx layout.Context) layout.Dimensions {
 				size := image.Point{X: gtx.Constraints.Min.X, Y: gtx.Constraints.Min.Y}

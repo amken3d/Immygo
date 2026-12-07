@@ -4,6 +4,7 @@ import (
 	"image"
 	"time"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -115,6 +116,7 @@ func (r *RadioGroup) layoutOption(gtx layout.Context, th *theme.Theme, index int
 	circleSize := gtx.Dp(unit.Dp(20))
 
 	return r.clickables[index].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.RadioButton, selected, false)
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				size := image.Point{X: circleSize, Y: circleSize}

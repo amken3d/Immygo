@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -125,6 +126,7 @@ func (n *SideNav) layoutNavItem(gtx layout.Context, th *theme.Theme, index int) 
 	}
 
 	return n.clickables[index].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, selected, false)
 		size := image.Point{X: gtx.Constraints.Max.X, Y: gtx.Dp(unit.Dp(44))}
 
 		fillRect(gtx, bg, size, 4)

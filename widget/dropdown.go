@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"time"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -190,6 +191,7 @@ func (dd *DropDown) layoutHeader(gtx layout.Context, th *theme.Theme, width int)
 	radius := gtx.Dp(unit.Dp(6))
 
 	return dd.headerClick.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, false, dd.Disabled)
 		size := image.Point{X: width, Y: height}
 
 		// Background
@@ -301,6 +303,7 @@ func (dd *DropDown) layoutPopup(gtx layout.Context, th *theme.Theme, width int, 
 
 		// Item clickable + text
 		dd.itemClicks[idx].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			describe(gtx, semantic.Button, selected, false)
 			return layout.Inset{
 				Left:   unit.Dp(12),
 				Right:  unit.Dp(12),

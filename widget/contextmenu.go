@@ -3,6 +3,7 @@ package widget
 import (
 	"gioui.org/io/event"
 	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -228,28 +229,28 @@ func (cm *ContextMenu) LayoutOverlay(gtx layout.Context, th *theme.Theme) layout
 			textColor = theme.WithAlpha(th.Palette.OnSurface, 80)
 		}
 
-		// Icon (if set)
-		textX := gtx.Dp(unit.Dp(12))
-		if item.Icon != IconNone {
-			iconOff := op.Offset(image.Pt(gtx.Dp(10), (itemHeight-gtx.Dp(16))/2)).Push(gtx.Ops)
-			icon := NewIcon(item.Icon).WithSize(16).WithColor(textColor)
-			icon.Layout(gtx, th)
-			iconOff.Pop()
-			textX = gtx.Dp(unit.Dp(36))
-		}
-
-		// Label
-		labelOff := op.Offset(image.Pt(textX, (itemHeight-gtx.Dp(14))/2)).Push(gtx.Ops)
-		lbl := NewLabel(item.Label).WithColor(textColor)
-		lbl.Layout(gtx, th)
-		labelOff.Pop()
-
-		// Clickable area
-		clickArea := clip.Rect(image.Rectangle{Max: itemSize}).Push(gtx.Ops)
+		// The entry is drawn inside its clickable, so its label lies in
+		// the entry's click area in the semantic tree.
 		cm.itemClicks[i].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			describe(gtx, semantic.Button, false, item.Disabled)
+			// Icon (if set)
+			textX := gtx.Dp(unit.Dp(12))
+			if item.Icon != IconNone {
+				iconOff := op.Offset(image.Pt(gtx.Dp(10), (itemHeight-gtx.Dp(16))/2)).Push(gtx.Ops)
+				icon := NewIcon(item.Icon).WithSize(16).WithColor(textColor)
+				icon.Layout(gtx, th)
+				iconOff.Pop()
+				textX = gtx.Dp(unit.Dp(36))
+			}
+
+			// Label
+			labelOff := op.Offset(image.Pt(textX, (itemHeight-gtx.Dp(14))/2)).Push(gtx.Ops)
+			lbl := NewLabel(item.Label).WithColor(textColor)
+			lbl.Layout(gtx, th)
+			labelOff.Pop()
+
 			return layout.Dimensions{Size: itemSize}
 		})
-		clickArea.Pop()
 
 		itemOff.Pop()
 		yOff += itemHeight

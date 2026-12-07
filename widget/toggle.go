@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gioui.org/f32"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -134,6 +135,7 @@ func (t *Toggle) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	padding := gtx.Dp(padDp)
 
 	return t.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Switch, t.Value, false)
 		size := image.Point{X: width, Y: height}
 		radius := height / 2
 
@@ -241,6 +243,7 @@ func (c *Checkbox) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 	radius := gtx.Dp(unit.Dp(4))
 
 	return c.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.CheckBox, c.Value, false)
 		return layout.Flex{Alignment: layout.Middle, Spacing: layout.SpaceSides}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				size := image.Point{X: boxSize, Y: boxSize}

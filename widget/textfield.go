@@ -5,8 +5,10 @@ import (
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
+	"gioui.org/op/clip"
 	"gioui.org/unit"
 	giowidget "gioui.org/widget"
 
@@ -305,8 +307,18 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 						gtx.Constraints.Min.Y = h
 					}
 
-					// Layout editor directly (no Stack wrapping)
+					// Layout editor directly (no Stack wrapping), in an
+					// area of its own size that tells the semantic tree
+					// it is an editor and whether it is disabled. Gio's
+					// editor node sits inside it.
+					macro := op.Record(gtx.Ops)
 					dims := t.Editor.Layout(gtx, th.Shaper, th.DefaultFont, th.Typo.BodyMedium.Size, colorMaterial(gtx.Ops, textColor), colorMaterial(gtx.Ops, selectColor))
+					editorCall := macro.Stop()
+					area := clip.Rect(image.Rectangle{Max: dims.Size}).Push(gtx.Ops)
+					semantic.Editor.Add(gtx.Ops)
+					semantic.EnabledOp(!t.Disabled).Add(gtx.Ops)
+					editorCall.Add(gtx.Ops)
+					area.Pop()
 
 					// Show hint when empty
 					if t.Editor.Len() == 0 {
