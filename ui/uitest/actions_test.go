@@ -118,7 +118,7 @@ func TestRightClickOpensContextMenu(t *testing.T) {
 }
 
 func TestHoverShowsTooltip(t *testing.T) {
-	tip := ui.Tooltip("tip", ui.Text("hover")) // keeps hover state: made once
+	tip := ui.Tooltip("tip", ui.Text("hover"))
 	// The tip is drawn above its view: leave room for it in the window.
 	app := New(t, func() ui.View { return ui.VStack(ui.FixedSpacer(0, 50), tip) })
 	app.Hover("hover")
@@ -133,7 +133,7 @@ func TestScroll(t *testing.T) {
 	for i := range rows {
 		rows[i] = ui.Text(fmt.Sprintf("Row %d", i))
 	}
-	list := ui.ScrollList(rows...).Height(100) // keeps its position: made once
+	list := ui.ScrollList(rows...).Height(100)
 	app := New(t, func() ui.View { return list })
 	if app.Has("Row 40") {
 		t.Fatal("Row 40 is on screen before scrolling")
@@ -188,5 +188,24 @@ func TestClicksAreNotADoubleClick(t *testing.T) {
 	app.Click("Name")
 	if sel := app.router.EditorState().Selection.Range; sel.Start != sel.End {
 		t.Errorf("two clicks selected %v", sel)
+	}
+}
+
+// A control half scrolled out of view is clicked in the part that shows:
+// its centre is outside the scroll area, where a click would miss it.
+func TestClickHalfScrolledControl(t *testing.T) {
+	clicked := false
+	app := New(t, func() ui.View {
+		return ui.VStack(
+			ui.Scroll(ui.VStack(ui.FixedSpacer(0, 90), ui.Button("half").OnClick(func() { clicked = true }))).Height(100),
+			ui.Text("below"),
+		)
+	})
+	if b := app.Find("half").Bounds; b.Max.Y > 100 || b.Min.Y < 90 {
+		t.Fatalf("visible part %v, want it within the scroll area, from y 90 to 100", b)
+	}
+	app.Click("half")
+	if !clicked {
+		t.Error("the click missed the visible part of the button")
 	}
 }

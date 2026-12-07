@@ -19,7 +19,8 @@ import (
 // with the IMMYGO_DEBUG checks switched on, and returns the warnings they
 // print: a stateful widget (an Input, Toggle, Slider, Dropdown, DataGrid,
 // Dialog and the like; not Navigator or Confirm) created inside build, or
-// build changing a State on every frame. It needs no window or GPU, so it belongs in a test:
+// build changing a State on every frame. It needs no window or GPU, so it
+// belongs in a test:
 //
 //	func TestNoWarnings(t *testing.T) {
 //		build, ref := New()

@@ -31,6 +31,26 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   code anyway. *Migration:* to have a model write a new app, use
   `immygo new myapp --ai "..."`, which works as before; in Go code, use
   `ai.GenerateCode`.
+- **Buttons with the same label are separate buttons.** `ui.Button` kept
+  one widget per label, so in a list of rows each with a "Delete" button,
+  every button ran the last row's handler. A button made once keeps its
+  own state; one made in the build function keeps it per place in the
+  code, and per repetition when made in a loop, as `OnTap` does.
+  *Migration:* none unless code relied on two buttons with
+  one label sharing a handler; give each its own `OnClick`.
+- **Shown dialogs take no room.** A dialog, like a drawer and a snackbar,
+  is now drawn over the whole window after the rest of the frame, wherever
+  it is laid out in the view tree, and its view reports a size of zero; a shown
+  dialog used to report the size of the space it was given. *Migration:*
+  none for dialogs placed as the docs show; code that measured a shown
+  dialog's view should measure the window instead.
+- **The `mcp` AI provider no longer calls `immygo_generate_code` by
+  default.** With no `--mcp-tool` (or `IMMYGO_MCP_TOOL`), it asks the
+  server for its tools and calls the only one, or `immygo_generate_code`
+  if the server still offers it; a server with several tools gets an
+  error that lists them. The old default named a tool that no server
+  ImmyGo ships provides, so the call failed. *Migration:* if your server
+  has several tools, name the one to call with `--mcp-tool`.
 - **`ui.GridAuto` is now the function its documentation shows.**
   `ui.Grid(...).Rows(ui.GridStar(1), ui.GridAuto())` did not compile:
   `ui.GridAuto` was the `layout.GridAuto` size-mode constant, which no `ui`
@@ -84,6 +104,26 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 - `immygo_search_docs` searches the docs pages wherever the CLI runs: they
   are embedded in the binary (the new `docs` package), so search no longer
   depends on finding the source tree.
+
+### Fixed
+
+- `ai.ChatPanel` no longer has a data race between drawing and the reply
+  arriving: it read whether a reply was pending without the lock the
+  reply's goroutine writes it under.
+- `ui.Scroll`, `ui.ScrollH` and `ui.ScrollList` written inside the build
+  function now scroll, and `ui.Tooltip` and `ui.WithTooltip` show: they
+  made a new scroll position or hover state every frame, so only views
+  made once outside build worked (and `WithTooltip` never did). Made in
+  build, they keep their state per place in the code, and per item in a
+  `ScrollList`, as `OnTap` does; made once, they keep their own, as before.
+- Dialogs, drawers and snackbars placed after a page in a `VStack`, as the
+  docs show, are on screen. They measured the window from the space their
+  parent gave them, so below a page that filled the window they were drawn
+  off-screen.
+- `ai.Engine.CompleteStream` no longer keeps a prompt that got no answer
+  (an error, or an engine that was not loaded) in the history; `Complete`
+  already dropped it. The prompt and its reply are added together when the
+  reply has arrived.
 
 ## v0.1.8 (2026-12-06)
 

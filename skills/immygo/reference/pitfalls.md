@@ -161,28 +161,14 @@ ui.Run("Mixer", func() ui.View {
 build. Two are not reported: `ui.Navigator` and `ui.Confirm` reset just as
 surely, but silently.
 
-### Every "Delete" button in a list runs the last row's handler
-
-**Cause.** `ui.Button` keeps its click state per label, so buttons with the
-same label are one button: the handler set last wins.
-
-**Fix.** Give each button its own label, or use `OnTap`, which keeps
-separate state for each call and each repetition in a loop:
-
-```go
-names := []string{"a.txt", "b.txt"}
-var rows []ui.View
-for _, n := range names {
-	rows = append(rows, ui.HStack(ui.Text(n), ui.Spacer(),
-		ui.Icon(ui.IconDelete).OnTap(func() { fmt.Println("delete", n) })))
-}
-```
-
 ### `Show()` on a dialog does nothing
 
 **Cause.** The dialog is not in the view tree, so it is never drawn.
 
-**Fix.** Add it as an overlay on top of the page: `ui.ZStack().Child(ui.ZTopLeft, page).Child(ui.ZCenter, dlg)`.
+**Fix.** Put it anywhere in the tree, for example after the page:
+`ui.VStack(page, dlg)`. Dialogs, drawers and snackbars are drawn over the
+whole window after everything else, wherever they are laid out, and take
+no room (inside `ui.Visible(false, …)` they are hidden with the rest).
 See the dialog recipe.
 
 ### A `Navigator` shows a blank page
@@ -218,6 +204,32 @@ only when the test says so.
 **Fix.** Call `app.Advance(time.Second)` after opening or closing them. A
 snackbar's timeout is moved the same way.
 
+### A scroll position or hover moves to another view, or resets
+
+**Cause.** A `Scroll`, `ScrollList`, `Tooltip` or `Button` made inside the
+build function keeps its state by the place in the code that made it and
+how many views that place made before it in the frame. When a view made
+at that place is added or removed before it, the state moves along; when
+it is not laid out for a frame (a hidden tab), its state is dropped.
+
+**Fix.** Make the view once, outside build, and reuse it: a view made once
+keeps its own state, wherever and whenever it is laid out. Views in
+different items of a `ScrollList` never take each other's state.
+
+### `Click` fails with "2 matches", as on an open dropdown
+
+**Cause.** Two things on screen have the label: an open dropdown shows the
+chosen option both in its header and in its list, and rows often repeat a
+button's label.
+
+**Fix.** Click the one you mean by position:
+
+```go no-compile
+opts := app.FindAll("Green")
+b := opts[len(opts)-1].Bounds // the list is drawn below the header
+app.ClickAt(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2)
+```
+
 ### A uitest test fails with `[IMMYGO_DEBUG] WARNING`
 
 **Cause.** As in the app: usually a stateful widget made inside the build
@@ -226,22 +238,12 @@ function, which also makes the test itself unreliable.
 **Fix.** Make it once, before `uitest.New`, as in the app. To accept the
 warning instead, pass `uitest.AllowWarnings()`.
 
-### A `ScrollList` will not scroll, or a `Tooltip` never shows, in a test
-
-**Cause.** Both keep their state (scroll position, hover) in the view, and
-one made inside the build function starts fresh every frame. In the app
-too, but no warning says so.
-
-**Fix.** Make them once, outside build, like stateful widgets.
-
 ### Parallel uitest tests run one at a time
 
 **Cause.** `ui` keeps its frame state in package variables, so `uitest` and
 `ui.CheckView` run one app at a time; a test may create only one `App`.
 
-**Fix.** Nothing to fix: they wait for each other. Build `ui.Button`s
-inside the build function, since every button with the same label is one
-button.
+**Fix.** Nothing to fix: they wait for each other.
 
 ### A uitest test hangs, or prints "waiting for ui's frame lock"
 

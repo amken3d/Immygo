@@ -98,7 +98,8 @@ type SnackbarView struct {
 //	snack.ShowError("Failed to save")
 //	snack.ShowWithAction("Deleted", "Undo", undoFn)
 //
-// Place at the end of your view tree so it renders on top.
+// Put it anywhere in the view tree: wherever it is laid out, it is drawn
+// over the whole window, after everything else, and takes no room.
 func SnackbarManager() *SnackbarView {
 	markStatefulCtor()
 	return &SnackbarView{snackbar: widget.NewSnackbar()}
@@ -123,6 +124,9 @@ func (s *SnackbarView) ShowWithAction(msg, action string, fn func()) {
 }
 
 func (s *SnackbarView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
+	if overlay(func(gtx layout.Context) { s.snackbar.Layout(gtx, th) }) {
+		return layout.Dimensions{}
+	}
 	return s.snackbar.Layout(gtx, th)
 }
 
@@ -458,6 +462,9 @@ func (d *DrawerView) IsOpen() bool { return d.drawer.IsOpen() }
 
 func (d *DrawerView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	d.th = th
+	if overlay(func(gtx layout.Context) { d.drawer.Layout(gtx, th) }) {
+		return layout.Dimensions{}
+	}
 	return d.drawer.Layout(gtx, th)
 }
 

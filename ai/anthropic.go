@@ -12,8 +12,9 @@ import (
 
 // AnthropicProvider calls the Anthropic Messages API for code generation.
 type AnthropicProvider struct {
-	apiKey string
-	model  string
+	apiKey   string
+	model    string
+	endpoint string // the Messages API URL; tests aim it at a local server
 }
 
 // NewAnthropicProvider creates a provider using the given API key and model.
@@ -22,7 +23,7 @@ func NewAnthropicProvider(apiKey, model string) *AnthropicProvider {
 	if model == "" {
 		model = "claude-sonnet-4-20250514"
 	}
-	return &AnthropicProvider{apiKey: apiKey, model: model}
+	return &AnthropicProvider{apiKey: apiKey, model: model, endpoint: "https://api.anthropic.com/v1/messages"}
 }
 
 func (a *AnthropicProvider) Name() string {
@@ -69,7 +70,7 @@ func (a *AnthropicProvider) Complete(ctx context.Context, systemPrompt string, m
 		return "", fmt.Errorf("marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.anthropic.com/v1/messages", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, "POST", a.endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}

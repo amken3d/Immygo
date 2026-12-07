@@ -2,11 +2,14 @@ package ui_test
 
 import (
 	"fmt"
+	"image"
 	"testing"
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/layout"
 
+	"github.com/amken3d/immygo/theme"
 	"github.com/amken3d/immygo/ui"
 	"github.com/amken3d/immygo/ui/uitest"
 	"github.com/amken3d/immygo/widget"
@@ -381,4 +384,213 @@ func TestInteractCloseFromCode(t *testing.T) {
 			t.Error("the drawer is still open after Close")
 		}
 	})
+}
+
+// Scroll containers and tooltips are usually written inline in the build
+// function, which makes a new view every frame; they must still keep their
+// scroll position and hover state.
+func TestInteractScrollBuiltInBuild(t *testing.T) {
+	// Buttons, not text: uitest measures text by the space it was given,
+	// which in a Scroll runs to the end of the content.
+	rows := func() []ui.View {
+		out := make([]ui.View, 50)
+		for i := range out {
+			out[i] = ui.Button(fmt.Sprintf("Row %d", i))
+		}
+		return out
+	}
+	cases := map[string]func() ui.View{
+		"Scroll":     func() ui.View { return ui.Scroll(ui.VStack(rows()...)).Height(100) },
+		"ScrollList": func() ui.View { return ui.ScrollList(rows()...).Height(100) },
+	}
+	for name, build := range cases {
+		t.Run(name, func(t *testing.T) {
+			app := uitest.New(t, build)
+			app.Scroll("Row 0", 0, 600)
+			later := false
+			for i := 10; i < 50 && !later; i++ {
+				later = app.Has(fmt.Sprintf("Row %d", i))
+			}
+			if app.Has("Row 0") || !later {
+				t.Errorf("did not scroll: Row 0 on screen %v, a row past 10 %v", app.Has("Row 0"), later)
+			}
+		})
+	}
+}
+
+// Two lists made at the same place in the code (here, one helper) keep
+// separate positions.
+func TestInteractScrollListsFromOneHelper(t *testing.T) {
+	list := func(prefix string) ui.View {
+		rows := make([]ui.View, 50)
+		for i := range rows {
+			rows[i] = ui.Text(fmt.Sprintf("%s %d", prefix, i))
+		}
+		return ui.ScrollList(rows...).Height(100).Width(100)
+	}
+	app := uitest.New(t, func() ui.View { return ui.HStack(list("A"), list("B")) })
+	app.Scroll("A 0", 0, 600)
+	if !app.Has("A 40") || !app.Has("B 0") {
+		t.Errorf("scrolling A moved the wrong list")
+	}
+}
+
+func TestInteractTooltipBuiltInBuild(t *testing.T) {
+	cases := map[string]func() ui.View{
+		"Tooltip":     func() ui.View { return ui.Tooltip("tip", ui.Text("hover")) },
+		"WithTooltip": func() ui.View { return ui.WithTooltip("tip", ui.Text("hover")) },
+	}
+	for name, tip := range cases {
+		t.Run(name, func(t *testing.T) {
+			// The tip is drawn above its view: leave room for it in the window.
+			app := uitest.New(t, func() ui.View { return ui.VStack(ui.FixedSpacer(0, 50), tip()) })
+			app.Hover("hover")
+			app.Advance(time.Second)
+			if !app.Has("tip") {
+				t.Errorf("no tooltip after hovering")
+			}
+		})
+	}
+}
+
+// Buttons with the same label are separate buttons: each "Delete" in a
+// list runs its own row's handler.
+func TestInteractButtonsWithOneLabel(t *testing.T) {
+	deleted := -1
+	app := uitest.New(t, func() ui.View {
+		var rows []ui.View
+		for i := range 3 {
+			rows = append(rows, ui.HStack(ui.Text(fmt.Sprintf("file %d", i)),
+				ui.Button("Delete").OnClick(func() { deleted = i })))
+		}
+		return ui.VStack(rows...)
+	})
+	buttons := app.FindAll("Delete")
+	if len(buttons) != 3 {
+		t.Fatalf("%d Delete buttons on screen, want 3", len(buttons))
+	}
+	b := buttons[1].Bounds
+	app.ClickAt(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2)
+	if deleted != 1 {
+		t.Errorf("the second Delete button deleted row %d, want 1", deleted)
+	}
+}
+
+// Overlays sit at the end of a VStack below a page that fills the window,
+// as the docs show them; they still cover the window, not the space left
+// under the page.
+func TestInteractOverlaysAfterAFullPage(t *testing.T) {
+	snack := ui.SnackbarManager()
+	drawer := ui.Drawer(ui.Text("Menu"))
+	dlg := ui.Dialog("Delete it?")
+	app := uitest.New(t, func() ui.View {
+		return ui.VStack(ui.FixedSpacer(0, 600), drawer, snack, dlg)
+	})
+	snack.Show("Saved")
+	app.Advance(time.Second)
+	if !app.Has("Saved") {
+		t.Error("the snackbar is not on screen")
+	} else if n := app.Find("Saved"); n.Bounds.Max.Y > 600 || n.Bounds.Min.Y < 400 {
+		t.Errorf("snackbar at %v, want it near the bottom of the 800×600 window", n.Bounds)
+	}
+	drawer.Open()
+	app.Advance(time.Second)
+	if !app.Has("Menu") {
+		t.Error("the open drawer is not on screen")
+	}
+	drawer.Close()
+	app.Advance(time.Second)
+	dlg.Show()
+	app.Advance(time.Second)
+	if !app.Has("Delete it?") {
+		t.Error("the shown dialog is not on screen")
+	}
+}
+
+// Regressions found in review of the call-site state.
+
+// Two pages made once by one helper keep their own scroll positions when
+// the app switches between them.
+func TestInteractPagesFromOneHelperKeepTheirPositions(t *testing.T) {
+	page := func(p string) ui.View {
+		rows := make([]ui.View, 40)
+		for i := range rows {
+			rows[i] = ui.Button(fmt.Sprintf("%s %d", p, i))
+		}
+		return ui.Scroll(ui.VStack(rows...)).Height(200)
+	}
+	pa, pb := page("A"), page("B")
+	tab := ui.NewState(0)
+	app := uitest.New(t, func() ui.View {
+		if tab.Get() == 0 {
+			return pa
+		}
+		return pb
+	})
+	app.Scroll("A 0", 0, 600)
+	tab.Set(1)
+	if !app.Has("B 0") {
+		t.Error("page B opened scrolled, with page A's position")
+	}
+	tab.Set(0)
+	if app.Has("A 0") {
+		t.Error("page A lost its position while hidden")
+	}
+}
+
+// In a ScrollList that lays out only the rows on screen, rows built in
+// build keep their own state as rows above them leave the screen.
+func TestInteractLazyRowsKeepTheirState(t *testing.T) {
+	app := uitest.New(t, func() ui.View {
+		rows := make([]ui.View, 10)
+		for i := range rows {
+			cells := make([]ui.View, 20)
+			for j := range cells {
+				cells[j] = ui.Button(fmt.Sprintf("r%d c%d", i, j)).Width(100)
+			}
+			rows[i] = ui.ScrollH(ui.HStack(cells...)).Height(50)
+		}
+		return ui.ScrollList(rows...).Height(120)
+	})
+	app.Scroll("r1 c0", 400, 0) // row 1 sideways
+	if app.Has("r1 c0") {
+		t.Fatal("row 1 did not scroll sideways")
+	}
+	app.Scroll("r2 c0", 0, 60) // row 0 leaves the screen
+	if app.Has("r0 c0") {
+		t.Fatal("row 0 is still on screen")
+	}
+	if app.Has("r1 c0") || !app.Has("r2 c0") {
+		t.Errorf("row 1 lost its sideways position, or row 2 took it: r1 c0 shown %v, r2 c0 shown %v",
+			app.Has("r1 c0"), app.Has("r2 c0"))
+	}
+}
+
+// A shown dialog inside Visible(false) is not drawn, like the rest of it.
+func TestInteractDialogInInvisible(t *testing.T) {
+	dlg := ui.Dialog("Hidden dialog")
+	app := uitest.New(t, func() ui.View { return ui.VStack(ui.Text("page"), ui.Visible(false, dlg)) })
+	dlg.Show()
+	app.Advance(time.Second)
+	if app.Has("Hidden dialog") {
+		t.Error("a dialog inside Visible(false) is on screen")
+	}
+}
+
+// A dialog laid out with ui.Layout inside a view still covers the window.
+func TestInteractDialogInNestedLayout(t *testing.T) {
+	dlg := ui.Dialog("Nested dialog")
+	region := ui.ViewFunc(func(gtx layout.Context, th *theme.Theme) layout.Dimensions {
+		gtx.Constraints.Max = image.Pt(200, 200)
+		return ui.Layout(gtx, th, ui.VStack(ui.Text("region"), dlg))
+	})
+	app := uitest.New(t, func() ui.View { return region })
+	dlg.Show()
+	app.Advance(time.Second)
+	if !app.Has("Nested dialog") {
+		t.Fatal("the dialog is not on screen")
+	}
+	if b := app.Find("Nested dialog").Bounds; b.Max.X < 300 {
+		t.Errorf("dialog title at %v: centred in the 200×200 region, not the window", b)
+	}
 }

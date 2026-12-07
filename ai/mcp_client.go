@@ -17,7 +17,7 @@ import (
 // AI service (Claude Code MCP, custom servers, etc.) as a backend.
 type MCPClientProvider struct {
 	command string // shell command to spawn the MCP server
-	tool    string // tool name to call (default: "immygo_generate_code")
+	tool    string // tool name to call; empty: ask the server (see pickTool)
 
 	mu      sync.Mutex
 	cmd     *exec.Cmd
@@ -29,10 +29,10 @@ type MCPClientProvider struct {
 
 // NewMCPClientProvider creates a provider that spawns the given command as an MCP server.
 // The tool parameter specifies which MCP tool to call for code generation.
+// If it is empty, the client asks the server for its tools and uses the only
+// one, or immygo_generate_code if the server offers it; otherwise Complete
+// fails with the names of the server's tools.
 func NewMCPClientProvider(command, tool string) *MCPClientProvider {
-	if tool == "" {
-		tool = "immygo_generate_code"
-	}
 	return &MCPClientProvider{
 		command: command,
 		tool:    tool,
@@ -77,6 +77,43 @@ type mcpToolResult struct {
 type mcpContentBlock struct {
 	Type string `json:"type"`
 	Text string `json:"text,omitempty"`
+}
+
+type mcpToolList struct {
+	Tools []struct {
+		Name string `json:"name"`
+	} `json:"tools"`
+}
+
+// legacyTool is the tool name the client used to call by default. ImmyGo's
+// own MCP server no longer has it, but other servers may.
+const legacyTool = "immygo_generate_code"
+
+// pickTool chooses the tool to call when none was named.
+func (m *MCPClientProvider) pickTool() (string, error) {
+	result, err := m.call("tools/list", map[string]any{})
+	if err != nil {
+		return "", fmt.Errorf("list MCP tools: %w", err)
+	}
+	var list mcpToolList
+	if err := json.Unmarshal(result, &list); err != nil {
+		return "", fmt.Errorf("decode MCP tool list: %w", err)
+	}
+	var names []string
+	for _, t := range list.Tools {
+		if t.Name == legacyTool {
+			return t.Name, nil
+		}
+		names = append(names, t.Name)
+	}
+	switch len(names) {
+	case 0:
+		return "", fmt.Errorf("MCP server %q offers no tools", m.command)
+	case 1:
+		return names[0], nil
+	}
+	return "", fmt.Errorf("MCP server %q offers several tools (%s); choose one with --mcp-tool or IMMYGO_MCP_TOOL",
+		m.command, strings.Join(names, ", "))
 }
 
 type mcpInitParams struct {
@@ -235,8 +272,15 @@ func (m *MCPClientProvider) Complete(ctx context.Context, systemPrompt string, m
 		return "", fmt.Errorf("no user message found")
 	}
 
+	tool := m.tool
+	if tool == "" {
+		var err error
+		if tool, err = m.pickTool(); err != nil {
+			return "", err
+		}
+	}
 	result, err := m.call("tools/call", mcpToolCallParams{
-		Name: m.tool,
+		Name: tool,
 		Arguments: map[string]string{
 			"description": description,
 		},

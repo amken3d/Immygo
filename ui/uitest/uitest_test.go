@@ -64,7 +64,8 @@ func TestFindAmbiguous(t *testing.T) {
 	errs := runFake(func(tb testing.TB) {
 		New(tb, func() ui.View { return ui.VStack(a, b) }).Find("Go")
 	})
-	if len(errs) != 1 || !strings.Contains(errs[0], "2 matches") {
+	// The message says how to act on one of them.
+	if len(errs) != 1 || !strings.Contains(errs[0], "2 matches") || !strings.Contains(errs[0], "FindAll") {
 		t.Errorf("errors %q", errs)
 	}
 }

@@ -17,10 +17,7 @@ import (
 
 func resetTaps(t *testing.T) {
 	t.Helper()
-	tapStates.lastFrame = tapFrame{}
-	tapStates.frame = 0
-	tapStates.counts = nil
-	tapStates.entries = nil
+	tapStates.reset()
 }
 
 // tapFrameCtx returns a context for one frame as Run would start it:

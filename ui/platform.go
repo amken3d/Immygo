@@ -16,6 +16,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/amken3d/immygo/theme"
+	"github.com/amken3d/immygo/widget"
 )
 
 // --- Cursor Styles ---
@@ -157,8 +158,10 @@ func (v *invisibleView) layout(gtx layout.Context, th *theme.Theme) layout.Dimen
 	cgtx := gtx
 	cgtx.Constraints.Min = image.Point{}
 	measure := op.Record(gtx.Ops)
+	queued := len(overlays.draw)
 	dims := v.inner.layout(cgtx, th)
 	measure.Stop()
+	hideOverlays(queued) // a shown dialog inside is hidden too
 	return layout.Dimensions{Size: dims.Size}
 }
 
@@ -166,19 +169,16 @@ func (v *invisibleView) layout(gtx layout.Context, th *theme.Theme) layout.Dimen
 
 // tooltipTextView wraps any view with a hover tooltip showing text.
 type tooltipTextView struct {
-	text  string
-	child View
+	tip TooltipView
 }
 
 // WithTooltip wraps a view with a hover tooltip.
 func WithTooltip(text string, child View) View {
-	return &tooltipTextView{text: text, child: child}
+	return &tooltipTextView{tip: TooltipView{tip: widget.NewTooltip(text), child: child, site: callSite(2), made: madeNow()}}
 }
 
 func (t *tooltipTextView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-	// Delegate to the existing Tooltip widget wrapper
-	tv := Tooltip(t.text, t.child)
-	return tv.layout(gtx, th)
+	return t.tip.layout(gtx, th)
 }
 
 // --- Color helpers (already in widgets.go but ensuring availability) ---

@@ -36,7 +36,7 @@ func frameStep(gtx layout.Context, th func() *theme.Theme, build func() View, sc
 	view := build()
 	endBuild()
 	if view != nil {
-		view.layout(gtx, t)
+		layoutRoot(gtx, t, view)
 	}
 
 	debugFlushFrame()
@@ -58,16 +58,18 @@ func init() {
 // resetFrameState puts the package's frame state back to that of a
 // program that has not drawn a frame.
 func resetFrameState() {
+	scope = siteScope{}
+	overlays.active, overlays.draw = false, nil
 	redraw.window.Store(nil)
 	redraw.pending.Store(false)
 	redraw.inFrame.Store(false)
 	posted.mu.Lock()
 	posted.fns = nil
 	posted.mu.Unlock()
-	tapStates.lastFrame = tapFrame{}
-	tapStates.frame = 0
-	tapStates.counts = nil
-	tapStates.entries = nil
+	tapStates.reset()
+	scrollStates.reset()
+	tooltipStates.reset()
+	buttonStates.reset()
 	resetDebugChecks()
 	testSched = new(frameScheduler)
 }
