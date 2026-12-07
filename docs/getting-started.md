@@ -379,4 +379,4 @@ The output directory holds `index.html`, `showcase.wasm` and `wasm_exec.js`; put
 - [Layouts Guide](layouts.md) — Composition patterns for both API levels
 - [Theming Guide](theming.md) — Customizing colors, typography, runtime theme switching
 - [AI Integration](ai.md) — AI capabilities, MCP server, dev tools, prototyping, and debugging
-- [Performance](performance.md) — How ImmyGo renders, the GPUI comparison, and how to keep an app fast
+- [Performance](performance.md) — How ImmyGo renders, the comparison with GPUI, Slint, Tauri and Electron, and how to keep an app fast

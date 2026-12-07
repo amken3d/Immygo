@@ -131,4 +131,6 @@ comparison; profiling adds CPU.
 - **Look.** ImmyGo uses its Fluent light theme and widgets (TabBar, Card,
   DataGrid). The others draw plain styled boxes in the same colours and
   sizes. Fonts and exact pixel sizes differ slightly.
-- `record.sh` records only ImmyGo and GPUI.
+- `record.sh` records each app on its own (`FRAMEWORKS` picks which), as
+  an MP4 with a poster, plus the ImmyGo and GPUI side-by-side for the
+  README. The website shows these recordings.
