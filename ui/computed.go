@@ -18,6 +18,7 @@ type ComputedValue[S any, T any] struct {
 	cached  T
 	version uint64
 	srcVer  uint64
+	valid   bool // cached holds compute's result for srcVer
 }
 
 // Computed creates a derived value from a State and a transform function.
@@ -32,7 +33,7 @@ func Computed[S any, T any](source *State[S], compute func(S) T) *ComputedValue[
 func (c *ComputedValue[S, T]) Get() T {
 	srcVer := c.source.Version()
 	c.mu.RLock()
-	if c.srcVer == srcVer && srcVer > 0 {
+	if c.valid && c.srcVer == srcVer {
 		val := c.cached
 		c.mu.RUnlock()
 		return val
@@ -44,11 +45,12 @@ func (c *ComputedValue[S, T]) Get() T {
 
 	// Double-check
 	srcVer = c.source.Version()
-	if c.srcVer == srcVer && srcVer > 0 {
+	if c.valid && c.srcVer == srcVer {
 		return c.cached
 	}
 
 	c.cached = c.compute(c.source.Get())
 	c.srcVer = srcVer
+	c.valid = true
 	return c.cached
 }

@@ -187,5 +187,8 @@ func TestNoDebugWarnings(t *testing.T) {
   and theme switching.
 - `reference/pitfalls.md`: symptoms, causes and fixes, including every
   behaviour change since v0.1.7 and every `IMMYGO_DEBUG` warning.
-- Without this skill installed: `immygo docs [api|recipes|pitfalls]` prints
-  the same files.
+- `reference/testing.md`: testing what an app does with `ui/uitest`: find
+  widgets by their text, click, type, press keys, move time.
+- `reference/uitest.md`: every function, type and method in `ui/uitest`.
+- Without this skill installed: `immygo docs [api|recipes|pitfalls|testing|uitest]`
+  prints the same files.

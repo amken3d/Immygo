@@ -15,16 +15,21 @@ import (
 )
 
 func TestAPIIndexCurrent(t *testing.T) {
-	want, err := apiindex.Render("../ui", "github.com/amken3d/immygo/ui")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := FS.ReadFile("immygo/reference/api.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(got) != string(want) {
-		t.Fatal("skills/immygo/reference/api.md is stale: run go generate ./skills")
+	for _, idx := range []struct{ dir, path, file string }{
+		{"../ui", "github.com/amken3d/immygo/ui", "immygo/reference/api.md"},
+		{"../ui/uitest", "github.com/amken3d/immygo/ui/uitest", "immygo/reference/uitest.md"},
+	} {
+		want, err := apiindex.Render(idx.dir, idx.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := FS.ReadFile(idx.file)
+		if err != nil {
+			t.Fatalf("%s: %v (run go generate ./skills)", idx.file, err)
+		}
+		if string(got) != string(want) {
+			t.Errorf("skills/%s is stale: run go generate ./skills", idx.file)
+		}
 	}
 }
 
@@ -46,7 +51,7 @@ func TestDocTopics(t *testing.T) {
 			t.Errorf("Doc(%q) = %d bytes, %v", topic, len(d), err)
 		}
 	}
-	if _, err := Doc("nope"); err == nil || !strings.Contains(err.Error(), "want one of skill, api, recipes, pitfalls") {
+	if _, err := Doc("nope"); err == nil || !strings.Contains(err.Error(), "want one of skill, api, recipes, pitfalls, testing, uitest") {
 		t.Errorf("Doc(\"nope\") error = %v", err)
 	}
 }

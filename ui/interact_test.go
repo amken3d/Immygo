@@ -1,0 +1,384 @@
+package ui_test
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"gioui.org/io/key"
+
+	"github.com/amken3d/immygo/ui"
+	"github.com/amken3d/immygo/ui/uitest"
+	"github.com/amken3d/immygo/widget"
+)
+
+// Interaction tests: each drives a widget through ui/uitest the way a
+// person would and checks what the app received or what the screen shows.
+
+var day = time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+
+func TestInteractInput(t *testing.T) {
+	var changed, submitted string
+	name := ui.Input().Placeholder("Name").
+		OnChange(func(s string) { changed = s }).
+		OnSubmit(func(s string) { submitted = s })
+	app := uitest.New(t, func() ui.View { return ui.VStack(name, ui.Text("Hello, "+name.Value())) })
+	app.Type("Name", "Ada")
+	if changed != "Ada" || !app.Has("Hello, Ada") {
+		t.Errorf("OnChange got %q; screen has greeting: %v", changed, app.Has("Hello, Ada"))
+	}
+	app.Press(key.NameReturn)
+	if submitted != "Ada" {
+		t.Errorf("OnSubmit got %q", submitted)
+	}
+	app.Clear("Name")
+	if name.Value() != "" || changed != "" {
+		t.Errorf("after Clear: value %q, OnChange %q", name.Value(), changed)
+	}
+}
+
+func TestInteractCheckboxToggleRadio(t *testing.T) {
+	var agreed, dark bool
+	picked := -1
+	agree := ui.Checkbox("Agree", false).OnChange(func(v bool) { agreed = v })
+	mode := ui.Toggle(false).Label("Dark mode").OnChange(func(v bool) { dark = v })
+	size := ui.RadioGroup("Small", "Large").OnChange(func(i int) { picked = i })
+	app := uitest.New(t, func() ui.View { return ui.VStack(agree, mode, size) })
+
+	app.Click("Agree")
+	app.Click("Dark mode")
+	app.Click("Large")
+	if !agreed || !dark || picked != 1 {
+		t.Errorf("callbacks: agree %v, dark %v, picked %d", agreed, dark, picked)
+	}
+	if !app.Find("Agree").Selected || !app.Find("Dark mode").Selected || !app.Find("Large").Selected || app.Find("Small").Selected {
+		t.Error("the screen does not show the new state")
+	}
+	app.Click("Agree")
+	if agreed || app.Find("Agree").Selected {
+		t.Error("a second click did not uncheck the checkbox")
+	}
+}
+
+func TestInteractDropdown(t *testing.T) {
+	got := ""
+	dd := ui.Dropdown("Red", "Green", "Blue").Placeholder("Colour").OnSelect(func(_ int, s string) { got = s })
+	app := uitest.New(t, func() ui.View { return ui.VStack(dd) })
+	if app.Has("Green") {
+		t.Fatal("options are on screen before the dropdown opens")
+	}
+	app.Click("Colour")
+	app.Advance(time.Second) // the list opens with an animation
+	app.Click("Green")
+	app.Advance(time.Second)
+	if got != "Green" || dd.SelectedText() != "Green" {
+		t.Errorf("OnSelect got %q, SelectedText %q", got, dd.SelectedText())
+	}
+	if app.Has("Blue") {
+		t.Error("the dropdown is still open after choosing")
+	}
+}
+
+func TestInteractDatePicker(t *testing.T) {
+	var got time.Time
+	dp := ui.DatePicker(time.Time{}).Placeholder("Date").OnChange(func(d time.Time) { got = d })
+	app := uitest.New(t, func() ui.View { return ui.VStack(dp) }, uitest.Start(day))
+	app.Click("Date")
+	app.Advance(time.Second) // the calendar opens with an animation
+	app.Click("10")
+	if got.Year() != 2026 || got.Month() != time.December || got.Day() != 10 {
+		t.Errorf("OnChange got %v, want 2026-12-10", got)
+	}
+}
+
+func TestInteractDataGridSortAndSelect(t *testing.T) {
+	sorted, selected := -1, -1
+	var dir widget.SortDirection
+	grid := ui.DataGrid(ui.Col("Name"), ui.Col("Age")).
+		Rows([][]string{{"Cy", "30"}, {"Ada", "36"}, {"Bo", "25"}}).
+		OnSort(func(col int, d widget.SortDirection) { sorted, dir = col, d }).
+		OnRowSelect(func(i int) { selected = i })
+	app := uitest.New(t, func() ui.View { return grid.Height(300) })
+	app.Click("Name")
+	if sorted != 0 || dir == widget.SortNone {
+		t.Errorf("OnSort got column %d, direction %v", sorted, dir)
+	}
+	app.Click("Ada")
+	if !app.Find("Ada").Selected || selected < 0 || grid.SelectedRow() != selected {
+		t.Errorf("after clicking Ada: selected %d, SelectedRow %d, node %v", selected, grid.SelectedRow(), app.Find("Ada"))
+	}
+}
+
+func TestInteractListTreeTabsSideNav(t *testing.T) {
+	list := ui.ListView().Items("one", "two").Height(80)
+	var tabbed, navved int
+	tabs := ui.TabBar("T1", "T2").OnSelect(func(i int) { tabbed = i })
+	nav := ui.SideNav(ui.NavItem("Home", "h"), ui.NavItem("Settings", "s")).OnSelect(func(i int) { navved = i })
+	leaf := ui.TreeNode("leaf")
+	var picked *widget.TreeNode
+	tree := ui.Tree(ui.TreeNode("root").WithChildren(leaf)).OnSelect(func(n *widget.TreeNode) { picked = n })
+	app := uitest.New(t, func() ui.View {
+		return ui.VStack(list, tabs, ui.HStack(nav.Height(120), tree.Height(120)))
+	})
+
+	app.Click("two")
+	if !app.Find("two").Selected || app.Find("one").Selected {
+		t.Error("list: the clicked row is not the selected one")
+	}
+	app.Click("T2")
+	if tabbed != 1 || !app.Find("T2").Selected {
+		t.Errorf("tabs: OnSelect %d", tabbed)
+	}
+	app.Click("Settings")
+	if navved != 1 || !app.Find("Settings").Selected {
+		t.Errorf("side nav: OnSelect %d", navved)
+	}
+	if app.Has("leaf") {
+		t.Fatal("tree: a collapsed node's child is on screen")
+	}
+	app.Click("root")
+	app.Click("leaf")
+	if picked != leaf || !app.Find("leaf").Selected {
+		t.Errorf("tree: OnSelect got %v", picked)
+	}
+}
+
+func TestInteractScrollList(t *testing.T) {
+	rows := make([]ui.View, 40)
+	for i := range rows {
+		rows[i] = ui.Button(fmt.Sprintf("Item %d", i))
+	}
+	list := ui.ScrollList(rows...).Height(150)
+	app := uitest.New(t, func() ui.View { return list })
+	if app.Has("Item 30") {
+		t.Fatal("Item 30 is on screen before scrolling")
+	}
+	app.Scroll("Item 0", 0, 3000)
+	app.Click("Item 39") // the last one is reachable and clickable
+	if app.Has("Item 0") {
+		t.Error("Item 0 is still on screen after scrolling to the end")
+	}
+}
+
+func TestInteractSlider(t *testing.T) {
+	var got float32
+	vol := ui.Slider(0, 10, 5).Label("Volume").OnChange(func(v float32) { got = v })
+	app := uitest.New(t, func() ui.View { return ui.VStack(vol.Width(300)) })
+	app.Drag("Volume", 150, 0)
+	if vol.Value() < 9.5 || got != vol.Value() {
+		t.Errorf("after dragging to the end: value %v, OnChange %v", vol.Value(), got)
+	}
+}
+
+func TestInteractCanvasDrag(t *testing.T) {
+	g := &widget.Graph{Nodes: []widget.Node{
+		{ID: "src", Title: "Source", X: 40, Y: 40, Outputs: []widget.Port{{Name: "out"}}},
+		{ID: "sink", Title: "Sink", X: 300, Y: 40, Inputs: []widget.Port{{Name: "in"}}},
+	}}
+	canvas := ui.Canvas(g)
+	app := uitest.New(t, func() ui.View { return canvas })
+	// Pressing a node raises it (moves it to the end of Nodes): find it by ID.
+	x := func() float32 {
+		for _, n := range g.Nodes {
+			if n.ID == "src" {
+				return n.X
+			}
+		}
+		t.Fatal("node src is gone")
+		return 0
+	}
+	x0 := x()
+	app.Drag("Source", 40, 0)
+	if dx := x() - x0; dx < 39 || dx > 41 {
+		t.Errorf("Source moved %v, want 40", dx)
+	}
+	if sel := canvas.Selected(); len(sel) != 1 || sel[0] != "src" {
+		t.Errorf("selected %v after dragging Source, want [src]", sel)
+	}
+}
+
+func TestInteractContextMenu(t *testing.T) {
+	var did string
+	menu := ui.ContextMenu(ui.Text("file.txt"),
+		ui.MenuEntry("Rename", func() { did = "rename" }),
+		ui.MenuEntry("Delete", func() { did = "delete" }))
+	app := uitest.New(t, func() ui.View { return ui.VStack(menu) })
+	if app.Has("Delete") {
+		t.Fatal("the menu is open before a right-click")
+	}
+	app.RightClick("file.txt")
+	app.Click("Delete")
+	if did != "delete" || app.Has("Rename") {
+		t.Errorf("ran %q; menu still open: %v", did, app.Has("Rename"))
+	}
+}
+
+func TestInteractTooltip(t *testing.T) {
+	tip := ui.Tooltip("Saves the file", ui.Button("Save"))
+	app := uitest.New(t, func() ui.View { return ui.VStack(ui.FixedSpacer(0, 60), tip) })
+	if app.Has("Saves the file") {
+		t.Fatal("tooltip shown before hovering")
+	}
+	app.Hover("Save")
+	if !app.Has("Saves the file") {
+		t.Error("no tooltip while hovering")
+	}
+}
+
+func TestInteractDialog(t *testing.T) {
+	var results []widget.DialogResult
+	dlg := ui.Dialog("Delete file?").Content(ui.Text("It cannot be undone.")).
+		OnResult(func(r widget.DialogResult) { results = append(results, r) })
+	app := uitest.New(t, func() ui.View { return ui.VStack(ui.Text("main"), dlg) })
+	dlg.Show()
+	app.Advance(300 * time.Millisecond)
+	app.Click("OK")
+	app.Advance(300 * time.Millisecond)
+	if app.Has("Delete file?") {
+		t.Error("the dialog is still shown after OK")
+	}
+	dlg.Show()
+	app.Advance(300 * time.Millisecond)
+	app.Click("Cancel")
+	if len(results) != 2 || results[0] != widget.DialogOK || results[1] != widget.DialogCancel {
+		t.Errorf("results %v, want [OK Cancel]", results)
+	}
+}
+
+// The drawer and the snackbar each get an App of their own: both lay out
+// to the space they are given, so in one VStack the drawer would push the
+// snackbar out of the window.
+func TestInteractDrawerAndSnackbar(t *testing.T) {
+	t.Run("drawer", func(t *testing.T) {
+		drawer := ui.Drawer(ui.Button("Inbox"))
+		app := uitest.New(t, func() ui.View {
+			return ui.VStack(ui.Button("Menu").OnClick(drawer.Toggle), drawer)
+		})
+		if app.Has("Inbox") {
+			t.Fatal("the closed drawer's content is on screen")
+		}
+		app.Click("Menu")
+		app.Advance(time.Second)
+		if !drawer.IsOpen() || !app.Has("Inbox") {
+			t.Fatalf("drawer: open %v, Inbox on screen %v", drawer.IsOpen(), app.Has("Inbox"))
+		}
+	})
+	t.Run("snackbar", func(t *testing.T) {
+		snack := ui.SnackbarManager()
+		app := uitest.New(t, func() ui.View { return ui.VStack(ui.Text("main"), snack) })
+		snack.Show("Saved")
+		app.Advance(500 * time.Millisecond)
+		if !app.Has("Saved") {
+			t.Fatal("no snackbar after Show")
+		}
+		app.Advance(10 * time.Second)
+		if app.Has("Saved") {
+			t.Error("the snackbar did not dismiss itself")
+		}
+	})
+}
+
+func TestInteractNavigator(t *testing.T) {
+	var nav *ui.NavigatorView
+	nav = ui.Navigator().
+		Route("home", func() ui.View { return ui.Button("Open settings").OnClick(func() { nav.Push("settings") }) }).
+		Route("settings", func() ui.View { return ui.Button("Back").OnClick(nav.Pop) })
+	nav.Push("home")
+	app := uitest.New(t, func() ui.View { return nav })
+	app.Click("Open settings")
+	app.Advance(time.Second)
+	if nav.Current() != "settings" || !app.Has("Back") || app.Has("Open settings") {
+		t.Fatalf("after push: current %q", nav.Current())
+	}
+	app.Click("Back")
+	app.Advance(time.Second)
+	if nav.Current() != "home" || !app.Has("Open settings") {
+		t.Errorf("after back: current %q", nav.Current())
+	}
+}
+
+func TestInteractAccordion(t *testing.T) {
+	var toggled []string
+	acc := ui.Accordion().Section("Details", ui.Text("the details")).
+		OnToggle(func(i int, open bool) { toggled = append(toggled, fmt.Sprint(i, open)) })
+	app := uitest.New(t, func() ui.View { return ui.VStack(acc) })
+	if app.Has("the details") {
+		t.Fatal("a closed section's content is on screen")
+	}
+	app.Click("Details")
+	app.Advance(time.Second)
+	if !app.Has("the details") {
+		t.Error("the section did not open")
+	}
+	app.Click("Details")
+	app.Advance(time.Second)
+	if app.Has("the details") || len(toggled) != 2 || toggled[0] != "0 true" || toggled[1] != "0 false" {
+		t.Errorf("toggles %v; content on screen %v", toggled, app.Has("the details"))
+	}
+}
+
+// Values set from code (not by a person) show on the next frame.
+func TestInteractSetters(t *testing.T) {
+	agree := ui.Checkbox("Agree", false)
+	dark := ui.Toggle(false).Label("Dark mode")
+	vol := ui.Slider(0, 10, 0).Label("Volume")
+	prog := ui.Progress(0)
+	size := ui.RadioGroup("Small", "Large")
+	dd := ui.Dropdown("Old").Placeholder("Pick")
+	rows := make([][]string, 100)
+	for i := range rows {
+		rows[i] = []string{fmt.Sprintf("row %d", i)}
+	}
+	grid := ui.DataGrid(ui.Col("Name")).Rows(rows)
+	app := uitest.New(t, func() ui.View {
+		return ui.VStack(agree, dark, vol.Width(200), prog, size, dd, grid.Height(150))
+	})
+
+	agree.SetValue(true)
+	dark.SetValue(true)
+	vol.SetValue(7)
+	prog.SetValue(0.5)
+	if !app.Find("Agree").Selected || !app.Find("Dark mode").Selected || vol.Value() != 7 {
+		t.Error("SetValue did not show")
+	}
+	app.Click("Large")
+	if size.SelectedText() != "Large" {
+		t.Errorf("SelectedText %q", size.SelectedText())
+	}
+	dd.SetItems([]string{"New"})
+	app.Click("Pick")
+	app.Advance(time.Second)
+	if !app.Has("New") || app.Has("Old") {
+		t.Error("SetItems did not replace the options")
+	}
+	grid.ScrollToRow(80)
+	if !app.Has("row 80") || app.Has("row 0") {
+		t.Error("ScrollToRow did not bring row 80 into view")
+	}
+}
+
+// Overlays closed from code disappear.
+func TestInteractCloseFromCode(t *testing.T) {
+	t.Run("dialog", func(t *testing.T) {
+		dlg := ui.Dialog("Sure?")
+		app := uitest.New(t, func() ui.View { return dlg })
+		dlg.Show()
+		app.Advance(time.Second)
+		dlg.Hide()
+		app.Advance(time.Second)
+		if app.Has("Sure?") || dlg.Visible() {
+			t.Error("the dialog is still shown after Hide")
+		}
+	})
+	t.Run("drawer", func(t *testing.T) {
+		drawer := ui.Drawer(ui.Text("Inbox"))
+		app := uitest.New(t, func() ui.View { return drawer })
+		drawer.Open()
+		app.Advance(time.Second)
+		drawer.Close()
+		app.Advance(time.Second)
+		if app.Has("Inbox") || drawer.IsOpen() {
+			t.Error("the drawer is still open after Close")
+		}
+	})
+}

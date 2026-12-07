@@ -15,6 +15,14 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   `Show`) now starts at the next frame, so a snackbar's timeout counts
   from when it is first drawn. Migration: set `Now: time.Now()` (or the
   frame time) in contexts you build.
+- **`ui.Visible(false, v)` no longer draws `v`.** It kept `v`'s space, as
+  documented, but also drew it and let it take clicks. Now only the space
+  is kept. Migration: code that relied on a "hidden" view staying visible
+  should drop the `Visible` wrapper.
+- **`ui.Translate(x, y, v)` now moves `v`.** It did nothing before. `v` is
+  drawn, and takes input, moved by `x` and `y`; the space it takes in its
+  parent does not change. Migration: remove `Translate` calls that were
+  written with no visible effect in mind.
 - **The MCP server no longer has `immygo_generate_code`.** `immygo mcp`
   now answers only from what is built into it (`immygo_widget_catalog` and
   `immygo_search_docs`) and makes no network calls. The tool picked an AI
@@ -32,6 +40,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ### Added
 
+- `ui/uitest` drives views from `go test` with no display or GPU: find
+  widgets by the text a person sees, click, type, press keys, scroll,
+  drag, hover and right-click, and move time with `Advance`. The skill has
+  a page on it (`immygo docs testing`) and its API index
+  (`immygo docs uitest`). `ui.CheckView` calls from parallel tests now wait
+  for each other instead of racing.
 - Widgets report their role (button, checkbox, radio button, switch,
   editor), whether they are selected or disabled, and their label to Gio's
   semantic tree, which accessibility services read. New `Label` methods on

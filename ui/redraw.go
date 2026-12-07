@@ -11,7 +11,6 @@ import (
 	"gioui.org/io/event"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
-	"gioui.org/op"
 	"gioui.org/op/clip"
 )
 
@@ -143,20 +142,12 @@ func (f *frameScheduler) begin() {
 	f.selfScheduled = false
 }
 
-// end runs after the view tree is laid out and requests the next frame
-// when one is needed.
+// finish closes the frame and reports whether another one is needed.
+// pointerActive tells whether a pointer button event reached the window.
 //
 // Event handlers run during layout, after build() has already read the
 // app's state, so a frame that delivered input can show stale values.
 // Such frames are followed by one settle frame.
-func (f *frameScheduler) end(gtx layout.Context) {
-	if f.finish(f.observePointer(gtx)) {
-		gtx.Execute(op.InvalidateCmd{})
-	}
-}
-
-// finish closes the frame and reports whether another one is needed.
-// pointerActive tells whether a pointer button event reached the window.
 func (f *frameScheduler) finish(pointerActive bool) bool {
 	redraw.inFrame.Store(false)
 	switch {

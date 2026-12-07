@@ -113,7 +113,22 @@ was never read.
 **Fix.** Nothing to do for the usual `if a.Active() { ui.Invalidate() }`;
 code that relied on `Active()` staying true must keep its own flag.
 
-## Since v0.1.9: the frame clock
+## Since v0.1.9: hidden views, Translate and the frame clock
+
+### A view wrapped in `ui.Visible(false, ...)` disappeared
+
+**Cause.** `Visible(false)` used to draw the view anyway (and let it take
+clicks). It now keeps only its space, as documented.
+
+**Fix.** If the view should show, drop the `Visible` wrapper or pass
+`true`.
+
+### A view moved after upgrading
+
+**Cause.** `ui.Translate(x, y, v)` did nothing before; it now draws `v`
+moved by `x, y` (its space in the parent stays where it was).
+
+**Fix.** Remove `Translate` calls that were not meant to move anything.
 
 ### In an offscreen render or a hand-made Gio loop, dialogs and dropdowns never open
 
@@ -184,6 +199,59 @@ the theme's background first.
 
 **Fix.** In an offscreen render, paint `th.Palette.Background` before
 calling `ui.Layout`. Tests that check sizes or warnings need nothing.
+
+## Testing with uitest
+
+### `uitest: no "Volume" on screen`, but the slider is there
+
+**Cause.** A `Toggle`, `Slider` or icon button shows no text, so it has no
+label to find it by.
+
+**Fix.** Give it one; it is not drawn: `ui.Slider(0, 100, 50).Label("Volume")`,
+`ui.Icon(ui.IconStar).OnTap(fav).Label("Favourite")`.
+
+### A dropdown's options, a dialog or a drawer are not on screen after `Click` or `Show`, or still on screen after closing
+
+**Cause.** They open and close with an animation, and in a test time moves
+only when the test says so.
+
+**Fix.** Call `app.Advance(time.Second)` after opening or closing them. A
+snackbar's timeout is moved the same way.
+
+### A uitest test fails with `[IMMYGO_DEBUG] WARNING`
+
+**Cause.** As in the app: usually a stateful widget made inside the build
+function, which also makes the test itself unreliable.
+
+**Fix.** Make it once, before `uitest.New`, as in the app. To accept the
+warning instead, pass `uitest.AllowWarnings()`.
+
+### A `ScrollList` will not scroll, or a `Tooltip` never shows, in a test
+
+**Cause.** Both keep their state (scroll position, hover) in the view, and
+one made inside the build function starts fresh every frame. In the app
+too, but no warning says so.
+
+**Fix.** Make them once, outside build, like stateful widgets.
+
+### Parallel uitest tests run one at a time
+
+**Cause.** `ui` keeps its frame state in package variables, so `uitest` and
+`ui.CheckView` run one app at a time; a test may create only one `App`.
+
+**Fix.** Nothing to fix: they wait for each other. Build `ui.Button`s
+inside the build function, since every button with the same label is one
+button.
+
+### A uitest test hangs, or prints "waiting for ui's frame lock"
+
+**Cause.** The test holding the lock cannot release it: it called
+`ui.CheckView` while it has an App, or called `t.Parallel()` after
+`uitest.New` (it pauses holding the lock). A subtest calling `uitest.New`
+while its parent has an App fails at once instead.
+
+**Fix.** Call `t.Parallel()` before `uitest.New`, run `CheckView` in a test
+of its own, and give subtests the App, not their parent.
 
 ## IMMYGO_DEBUG warnings
 

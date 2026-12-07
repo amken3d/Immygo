@@ -11,6 +11,7 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
+	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/unit"
 
@@ -151,14 +152,13 @@ type invisibleView struct {
 }
 
 func (v *invisibleView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-	// Measure but don't draw
+	// Measure without drawing: lay the view out into a recording that is
+	// never added, so nothing of it is drawn or receives input.
 	cgtx := gtx
 	cgtx.Constraints.Min = image.Point{}
-	// Use a recording to measure without rendering
+	measure := op.Record(gtx.Ops)
 	dims := v.inner.layout(cgtx, th)
-	// Return the size but the ops were already recorded (they'll be invisible
-	// because we don't add them). Actually we need to not render.
-	// The simplest approach: just return the measured size.
+	measure.Stop()
 	return layout.Dimensions{Size: dims.Size}
 }
 
@@ -232,11 +232,14 @@ type transformMod struct {
 }
 
 func (t transformMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
-	// This is handled by op.Offset in the Styled layout
+	// Move what is drawn (and its input areas); the space the view takes
+	// in its parent stays where it was.
+	defer op.Offset(image.Pt(gtx.Dp(t.offsetX), gtx.Dp(t.offsetY))).Push(gtx.Ops).Pop()
 	return next.layout(gtx, th)
 }
 
-// Translate offsets a view by the given amount.
+// Translate draws a view moved by x and y, without changing the space it
+// takes in its parent.
 func Translate(x, y unit.Dp, child View) *Styled {
 	return Style(child).addMod(transformMod{offsetX: x, offsetY: y})
 }

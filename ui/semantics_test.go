@@ -98,6 +98,8 @@ func TestWidgetSemantics(t *testing.T) {
 		{"disabled dropdown", func() View { return Dropdown("One").Placeholder("Nope").Disabled() }, "Nope", semantic.Button, false, true},
 		{"accordion header", func() View { return Accordion().Section("Details", Text("body")) }, "Details", semantic.Button, false, false},
 		{"clickable badge", func() View { return Badge("new").OnClick(func() {}) }, "new", semantic.Button, false, false},
+		{"date field", func() View { return DatePicker(time.Time{}).Placeholder("When") }, "When", semantic.Button, false, false},
+		{"sortable grid header", func() View { return DataGrid(Col("Name")).Rows([][]string{{"Ada"}}).Height(200) }, "Name", semantic.Button, false, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
