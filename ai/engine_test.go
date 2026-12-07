@@ -147,6 +147,18 @@ func TestEngineStreamError(t *testing.T) {
 	if len(toks) != 1 || toks[0].Error == nil {
 		t.Errorf("tokens %+v, want one error", toks)
 	}
+	// As with Complete, a prompt that got no answer is not kept.
+	if h := e.History(); roles(h) != "s" {
+		t.Errorf("history after a failed stream: %q, want only the system prompt", roles(h))
+	}
+}
+
+func TestEngineStreamBeforeLoadKeepsNoPrompt(t *testing.T) {
+	e := NewEngine(DefaultConfig())
+	collect(e.CompleteStream(context.Background(), "x"))
+	if h := e.History(); roles(h) != "s" {
+		t.Errorf("history after streaming before Load: %q, want only the system prompt", roles(h))
+	}
 }
 
 func TestSimulationProvider(t *testing.T) {

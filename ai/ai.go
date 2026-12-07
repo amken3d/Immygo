@@ -153,12 +153,13 @@ func (e *Engine) CompleteStream(ctx context.Context, prompt string) <-chan Strea
 	go func() {
 		defer close(ch)
 
+		// The prompt joins the history only with its answer, so a failed
+		// stream leaves the history as it was, as Complete does.
 		e.mu.Lock()
 		loaded := e.loaded
 		provider := e.provider
-		e.messages = append(e.messages, Message{Role: RoleUser, Content: prompt})
-		msgs := make([]Message, len(e.messages))
-		copy(msgs, e.messages)
+		ask := Message{Role: RoleUser, Content: prompt}
+		msgs := append(append(make([]Message, 0, len(e.messages)+1), e.messages...), ask)
 		systemPrompt := e.config.SystemPrompt
 		e.mu.Unlock()
 
@@ -179,7 +180,7 @@ func (e *Engine) CompleteStream(ctx context.Context, prompt string) <-chan Strea
 		}
 
 		e.mu.Lock()
-		e.messages = append(e.messages, Message{Role: RoleAssistant, Content: full})
+		e.messages = append(e.messages, ask, Message{Role: RoleAssistant, Content: full})
 		e.mu.Unlock()
 	}()
 

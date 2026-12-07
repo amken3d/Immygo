@@ -91,6 +91,10 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 - `ai.ChatPanel` no longer has a data race between drawing and the reply
   arriving: it read whether a reply was pending without the lock the
   reply's goroutine writes it under.
+- `ai.Engine.CompleteStream` no longer keeps a prompt that got no answer
+  (an error, or an engine that was not loaded) in the history; `Complete`
+  already dropped it. The prompt and its reply are added together when the
+  reply has arrived.
 
 ## v0.1.8 (2026-12-06)
 
