@@ -1,5 +1,6 @@
 //! Telemetry shared in spirit with immygo-app/telemetry.go: identical
-//! phases, identical metrics, identical JSON schema.
+//! phases, identical metrics, identical JSON schema. The Slint app uses
+//! this file too (slint-app/src/main.rs includes it by path).
 
 use std::fmt::Write as _;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -13,9 +14,11 @@ struct PhaseRec {
     wall: f64,
     cpu_ms: f64,
     rss_mb: f64,
+    pss_mb: f64,
 }
 
 pub struct Telemetry {
+    framework: &'static str,
     secs: Duration,
     warmup: Duration,
     pub phase: usize,
@@ -46,10 +49,20 @@ fn cpu_ms() -> f64 {
 }
 
 fn status_mb(field: &str) -> f64 {
-    let Ok(s) = std::fs::read_to_string("/proc/self/status") else { return 0.0 };
+    proc_mb("/proc/self/status", field)
+}
+
+/// Proportional set size: shared pages are shared out among the processes
+/// that map them. The multi-process apps report the same.
+fn pss_mb() -> f64 {
+    proc_mb("/proc/self/smaps_rollup", "Pss")
+}
+
+fn proc_mb(path: &str, field: &str) -> f64 {
+    let Ok(s) = std::fs::read_to_string(path) else { return 0.0 };
     for line in s.lines() {
-        if let Some(rest) = line.strip_prefix(field) {
-            let kb: f64 = rest.trim_start_matches(':').trim().trim_end_matches("kB").trim().parse().unwrap_or(0.0);
+        if let Some(rest) = line.strip_prefix(field).and_then(|r| r.strip_prefix(':')) {
+            let kb: f64 = rest.trim().trim_end_matches("kB").trim().parse().unwrap_or(0.0);
             return kb / 1024.0;
         }
     }
@@ -58,8 +71,14 @@ fn status_mb(field: &str) -> f64 {
 
 impl Telemetry {
     pub fn new() -> Self {
+        Self::named("gpui")
+    }
+
+    /// A telemetry that writes `framework` in its JSON.
+    pub fn named(framework: &'static str) -> Self {
         let now = Instant::now();
         Telemetry {
+            framework,
             secs: Duration::from_secs_f64(env_f64("BENCH_SECS", 12.0)),
             warmup: Duration::from_secs_f64(env_f64("BENCH_WARMUP", 2.0)),
             phase: 0,
@@ -84,6 +103,7 @@ impl Telemetry {
                 wall: now.duration_since(self.measure_start).as_secs_f64(),
                 cpu_ms: cpu_ms() - self.cpu_start,
                 rss_mb: status_mb("VmRSS"),
+                pss_mb: pss_mb(),
             });
         }
         self.measuring = false;
@@ -144,7 +164,8 @@ impl Telemetry {
         let mut out = String::new();
         let _ = write!(
             out,
-            "{{\n  \"framework\": \"gpui\",\n  \"startup_ms\": {:.2},\n  \"peak_rss_mb\": {:.2},\n  \"phases\": [\n",
+            "{{\n  \"framework\": \"{}\",\n  \"startup_ms\": {:.2},\n  \"peak_rss_mb\": {:.2},\n  \"phases\": [\n",
+            self.framework,
             self.startup_ms.unwrap_or(0.0),
             status_mb("VmHWM")
         );
@@ -162,7 +183,7 @@ impl Telemetry {
                 out,
                 "    {{\"name\": \"{}\", \"frames\": {}, \"seconds\": {:.3}, \"fps\": {:.2}, \
                  \"interval_ms\": {{\"mean\": {:.3}, \"p50\": {:.3}, \"p95\": {:.3}, \"p99\": {:.3}, \"max\": {:.3}}}, \
-                 \"slow_frames\": {}, \"cpu_ms_total\": {:.1}, \"cpu_ms_per_frame\": {:.3}, \"cpu_pct\": {:.1}, \"rss_mb\": {:.1}}}{}\n",
+                 \"slow_frames\": {}, \"cpu_ms_total\": {:.1}, \"cpu_ms_per_frame\": {:.3}, \"cpu_pct\": {:.1}, \"rss_mb\": {:.1}, \"pss_mb\": {:.1}}}{}\n",
                 p.name,
                 frames,
                 p.wall,
@@ -177,6 +198,7 @@ impl Telemetry {
                 p.cpu_ms / (frames.max(1) as f64),
                 p.cpu_ms / (p.wall.max(1e-9) * 10.0),
                 p.rss_mb,
+                p.pss_mb,
                 if i + 1 < self.done.len() { "," } else { "" }
             );
         }

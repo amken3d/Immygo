@@ -1,0 +1,22 @@
+[package]
+name = "uibench-tauri"
+version = "0.1.0"
+edition = "2024"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+libc = "0.2"
+
+# A production build embeds ../web-app in the binary (what `tauri build`
+# turns on); without it, Tauri would load the front end from a dev server.
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = 3
+debug = false

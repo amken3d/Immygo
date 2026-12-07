@@ -38,6 +38,7 @@ type phaseOut struct {
 	CPUMsPerFrame float64       `json:"cpu_ms_per_frame"`
 	CPUPct        float64       `json:"cpu_pct"`
 	RSSMb         float64       `json:"rss_mb"`
+	PSSMb         float64       `json:"pss_mb"`
 }
 
 type report struct {
@@ -116,8 +117,14 @@ func cpuMs() float64 {
 	return tv(ru.Utime) + tv(ru.Stime)
 }
 
-func statusMb(field string) float64 {
-	b, err := os.ReadFile("/proc/self/status")
+func statusMb(field string) float64 { return procMb("/proc/self/status", field) }
+
+// pssMb is the proportional set size: shared pages are shared out among
+// the processes that map them. The multi-process apps report the same.
+func pssMb() float64 { return procMb("/proc/self/smaps_rollup", "Pss") }
+
+func procMb(path, field string) float64 {
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return 0
 	}
@@ -175,6 +182,7 @@ func (t *telemetry) closePhase(now time.Time) {
 			CPUMsPerFrame: cpu / float64(max(frames, 1)),
 			CPUPct:        cpu / (max(wall, 1e-9) * 10),
 			RSSMb:         statusMb("VmRSS"),
+			PSSMb:         pssMb(),
 		}
 		if len(v) > 0 {
 			out.Interval = intervalStats{Mean: sum / float64(len(v)), P50: p50, P95: pct(0.95), P99: pct(0.99), Max: v[len(v)-1]}

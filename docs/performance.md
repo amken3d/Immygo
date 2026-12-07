@@ -1,6 +1,6 @@
 # Performance
 
-How ImmyGo spends CPU, how it compares with GPUI, and how to keep your own app fast.
+How ImmyGo spends CPU, how it compares with GPUI, Slint, Tauri and Electron, and how to keep your own app fast.
 
 ## How ImmyGo renders
 
@@ -73,6 +73,29 @@ Measured separately for ImmyGo on a 4-core cloud VM:
 | First build from an empty Go build cache (`examples/ui-hello`) | 24 s |
 | Rebuild after editing the app (`examples/ui-showcase`) | 1.6 s |
 | Rebuild after editing the framework's `ui` package | 2.2 s |
+
+## ImmyGo, GPUI, Slint, Tauri and Electron
+
+The same benchmark app was also written with [Slint](https://slint.dev) and, as one plain HTML, CSS and JavaScript front end, run in [Tauri](https://tauri.app) and [Electron](https://www.electronjs.org). All five were run three times each on 2026-12-07. Medians are shown.
+
+| Metric | ImmyGo | GPUI | Slint | Tauri | Electron |
+|---|---:|---:|---:|---:|---:|
+| Startup to first frame | 145 ms | 230 ms | 524 ms | 1059 ms | 581 ms |
+| Processes | 1 | 1 | 1 | 3 | 7 |
+| Memory while animating (PSS) | 129 MB | 90 MB | 91 MB | 236 MB | 304 MB |
+| Size on disk | 13.7 MB | 27.6 MB | 22.5 MB | 7.1 MB + WebKitGTK | 274 MB |
+| **dashboard:** CPU per frame | 5.16 ms | 3.76 ms | 3.02 ms | 8.38 ms | 4.86 ms |
+| **grid:** CPU per frame | 2.19 ms | 1.77 ms | 1.92 ms | 7.98 ms | 3.69 ms |
+| **churn:** frames per second | 59.6 | 59.7 | 50.9 | 40.3 | 57.8 |
+| **churn:** CPU per frame | 14.4 ms | 8.1 ms | 17.8 ms | 27.1 ms | 19.7 ms |
+| **idle:** CPU load (one core) | 0.2% | 0.6% | 0.2% | 1.1% | 1.8% |
+
+- Same machine and display as above; Slint 1.19 (FemtoVG renderer), Tauri 2.13 on WebKitGTK 2.52, Electron 45.6.1.
+- Tauri and Electron run several processes, and their CPU and memory are summed over all of them. Memory is PSS (proportional set size), which shares each shared page out among the processes that map it, so it adds up fairly; summed RSS would count shared libraries once per process.
+- The web front end draws charts on a `<canvas>`, virtualizes the grid itself and rewrites only the cells that change. A web framework would add work on top.
+- The [unedited report](../benchmarks/uibench/reference-results/2026-12-07-i5-12600KF.md) has every metric. Both ImmyGo's and GPUI's figures in it are higher than in the table above, from 5 December (GPUI's by more), so compare figures only within one table.
+
+**Reading the numbers:** ImmyGo starts fastest and, with Slint, costs least at idle. Against Tauri and Electron it uses about half the memory and less CPU in every scene but one: Electron draws the eight charts with slightly less. GPUI and Slint use less memory than ImmyGo and less CPU per animated frame, with one exception: in churn Slint used more CPU than ImmyGo and fell to 51 fps, where ImmyGo held 60.
 
 ## Keeping your app fast
 

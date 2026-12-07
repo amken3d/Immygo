@@ -1,0 +1,33 @@
+/* The same look as the GPUI app: plain styled boxes, 14 px text. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: #fafafa; color: #1a1a1a; font: 14px system-ui, sans-serif; overflow: hidden; }
+
+#tabs { display: flex; gap: 4px; align-items: center; height: 40px; padding: 0 12px; border-bottom: 1px solid #d0d0d0; flex: none; }
+#tabs button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+#tabs button.on { background: #0078d4; color: #fff; }
+
+#body { flex: 1; min-height: 0; overflow: hidden; }
+.scene { display: none; height: 100%; }
+.scene.on { display: flex; flex-direction: column; }
+
+#dashboard { gap: 12px; padding: 12px; }
+.row { display: flex; gap: 12px; }
+.card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; background: #fff; }
+.card .label { font-size: 12px; }
+.card canvas { width: 100%; height: 150px; display: block; }
+.card .value { font-size: 18px; }
+
+.grid-head { display: flex; align-items: center; height: 40px; background: #f0f0f0; border-bottom: 1px solid #c0c0c0; font-weight: 600; flex: none; }
+.grid-body { flex: 1; overflow-y: auto; position: relative; }
+.grid-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; height: 36px; border-bottom: 1px solid #e8e8e8; }
+.grid-row.odd { background: #f7f7f7; }
+.grid-row:hover { background: #e5f1fb; }
+.grid-head > div, .grid-row > div { flex: 1; padding: 0 8px; white-space: nowrap; overflow: hidden; }
+
+#churn { padding: 12px; gap: 2px; }
+.churn-row { display: flex; gap: 2px; }
+.cell { width: 28px; height: 18px; color: #fff; font-size: 11px; flex: none; overflow: hidden; }
+
+#idle { gap: 12px; padding: 12px; }
+.idle-title { font-size: 20px; }

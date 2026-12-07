@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>uibench</title>
+  <link rel="stylesheet" href="bench.css">
+</head>
+<body>
+  <nav id="tabs"></nav>
+  <main id="body">
+    <section id="dashboard" class="scene">
+      <div class="row charts"></div>
+      <div class="row charts"></div>
+      <div class="row readouts"></div>
+      <div class="row readouts"></div>
+    </section>
+    <section id="grid" class="scene">
+      <div class="grid-head"></div>
+      <div class="grid-body"><div class="grid-space"></div></div>
+    </section>
+    <section id="churn" class="scene"></section>
+    <section id="idle" class="scene">
+      <div class="idle-title">Idle</div>
+      <div id="idle-seconds"></div>
+    </section>
+  </main>
+  <script src="bench.js"></script>
+</body>
+</html>

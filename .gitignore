@@ -28,7 +28,11 @@ CLAUDE.md
 # uibench outputs
 benchmarks/uibench/bin/
 benchmarks/uibench/results/
-benchmarks/uibench/gpui-app/target/
+benchmarks/uibench/*-app/target/
+benchmarks/uibench/electron-app/node_modules/
+benchmarks/uibench/electron-app/out/
+benchmarks/uibench/electron-app/web/
+benchmarks/uibench/tauri-app/gen/
 
 # Brainstorming mockups
 .superpowers/
