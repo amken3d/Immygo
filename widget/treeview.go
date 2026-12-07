@@ -117,7 +117,7 @@ func (tv *TreeView) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 	// Flatten visible nodes
 	var visible []*flatNode
 	for _, root := range tv.Roots {
-		tv.flatten(root, 0, &visible)
+		tv.flatten(gtx.Now, root, 0, &visible)
 	}
 
 	if len(visible) == 0 {
@@ -135,11 +135,11 @@ type flatNode struct {
 	depth int
 }
 
-func (tv *TreeView) flatten(node *TreeNode, depth int, out *[]*flatNode) {
+func (tv *TreeView) flatten(now time.Time, node *TreeNode, depth int, out *[]*flatNode) {
 	*out = append(*out, &flatNode{node: node, depth: depth})
-	if node.Expanded || (node.expandAnim != nil && node.expandAnim.Active()) {
+	if node.Expanded || (node.expandAnim != nil && node.expandAnim.ActiveAt(now)) {
 		for _, child := range node.Children {
-			tv.flatten(child, depth+1, out)
+			tv.flatten(now, child, depth+1, out)
 		}
 	}
 }
@@ -175,9 +175,9 @@ func (tv *TreeView) layoutNode(gtx layout.Context, th *theme.Theme, node *TreeNo
 		if len(node.Children) > 0 {
 			node.Expanded = !node.Expanded
 			if node.Expanded {
-				node.expandAnim.SetTarget(1.0)
+				node.expandAnim.SetTargetAt(gtx.Now, 1.0)
 			} else {
-				node.expandAnim.SetTarget(0.0)
+				node.expandAnim.SetTargetAt(gtx.Now, 0.0)
 			}
 		}
 		tv.Selected = node
@@ -194,8 +194,8 @@ func (tv *TreeView) layoutNode(gtx layout.Context, th *theme.Theme, node *TreeNo
 
 		progress := float32(0)
 		if node.expandAnim != nil {
-			progress = node.expandAnim.Value()
-			if node.expandAnim.Active() {
+			progress = node.expandAnim.ValueAt(gtx.Now)
+			if node.expandAnim.ActiveAt(gtx.Now) {
 				gtx.Execute(op.InvalidateCmd{})
 			}
 		}

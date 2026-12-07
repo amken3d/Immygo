@@ -103,9 +103,9 @@ func (s *Snackbar) ShowWithAction(message string, actionText string, onAction fu
 }
 
 func (s *Snackbar) showEntry(e *snackbarEntry) {
-	e.showTime = time.Now()
+	// showTime and the slide-in start at the first layout, on the frame
+	// clock.
 	e.slideAnim = style.NewFloatAnimator(200*time.Millisecond, 0.0)
-	e.slideAnim.SetTarget(1.0)
 	s.mu.Lock()
 	s.entries = append(s.entries, e)
 	s.mu.Unlock()
@@ -116,21 +116,25 @@ func (s *Snackbar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	now := time.Now()
+	now := gtx.Now
 
-	// Dismiss expired entries
+	// Start new entries; dismiss expired ones.
 	for _, e := range s.entries {
+		if e.showTime.IsZero() {
+			e.showTime = now
+			e.slideAnim.SetTargetAt(now, 1.0)
+		}
 		if !e.dismissed && now.Sub(e.showTime) > e.Duration {
 			e.dismissed = true
 			e.slideAnim = style.NewFloatAnimator(200*time.Millisecond, 1.0)
-			e.slideAnim.SetTarget(0.0)
+			e.slideAnim.SetTargetAt(gtx.Now, 0.0)
 		}
 	}
 
 	// Remove fully dismissed entries
 	alive := s.entries[:0]
 	for _, e := range s.entries {
-		if e.dismissed && !e.slideAnim.Active() && e.slideAnim.Value() < 0.01 {
+		if e.dismissed && !e.slideAnim.ActiveAt(gtx.Now) && e.slideAnim.ValueAt(gtx.Now) < 0.01 {
 			continue
 		}
 		alive = append(alive, e)
@@ -179,8 +183,8 @@ func (s *Snackbar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 
 	for i := len(s.entries) - 1; i >= startIdx; i-- {
 		e := s.entries[i]
-		progress := e.slideAnim.Value()
-		if e.slideAnim.Active() {
+		progress := e.slideAnim.ValueAt(gtx.Now)
+		if e.slideAnim.ActiveAt(gtx.Now) {
 			gtx.Execute(op.InvalidateCmd{})
 		}
 
@@ -233,7 +237,7 @@ func (s *Snackbar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 				e.OnAction()
 				e.dismissed = true
 				e.slideAnim = style.NewFloatAnimator(200*time.Millisecond, 1.0)
-				e.slideAnim.SetTarget(0.0)
+				e.slideAnim.SetTargetAt(gtx.Now, 0.0)
 			}
 
 			// Action text

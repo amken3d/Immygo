@@ -38,8 +38,10 @@ type ContextMenu struct {
 	pos        image.Point
 	itemClicks []giowidget.Clickable
 	openAnim   *style.FloatAnimator
-	hovered    int
-	tag        bool // event tag
+	// openStart starts openAnim at the next layout's frame time.
+	openStart pendingTarget
+	hovered   int
+	tag       bool // event tag
 }
 
 // NewContextMenu creates a context menu with the given items.
@@ -58,13 +60,13 @@ func (cm *ContextMenu) Show(pos image.Point) {
 	cm.open = true
 	cm.pos = pos
 	cm.openAnim = style.NewFloatAnimator(150*time.Millisecond, 0.0)
-	cm.openAnim.SetTarget(1.0)
+	cm.openStart.to(1.0)
 }
 
 // Hide closes the menu.
 func (cm *ContextMenu) Hide() {
 	cm.open = false
-	cm.openAnim.SetTarget(0.0)
+	cm.openStart.to(0.0)
 }
 
 // IsOpen returns whether the menu is visible.
@@ -104,15 +106,16 @@ func (cm *ContextMenu) LayoutTrigger(gtx layout.Context, th *theme.Theme, child 
 // LayoutOverlay renders the context menu popup. Call this at the end of your layout,
 // after all other content, so it renders on top.
 func (cm *ContextMenu) LayoutOverlay(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-	if !cm.open && !cm.openAnim.Active() {
+	cm.openStart.start(gtx.Now, cm.openAnim)
+	if !cm.open && !cm.openAnim.ActiveAt(gtx.Now) {
 		return layout.Dimensions{}
 	}
 
-	if cm.openAnim.Active() {
+	if cm.openAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
-	progress := cm.openAnim.Value()
+	progress := cm.openAnim.ValueAt(gtx.Now)
 	if progress < 0.01 && !cm.open {
 		return layout.Dimensions{}
 	}

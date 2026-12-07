@@ -81,19 +81,19 @@ func (t *Toggle) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 
 	// Set animation targets based on current value
 	if t.Value {
-		t.posAnim.SetTarget(1.0)
+		t.posAnim.SetTargetAt(gtx.Now, 1.0)
 		trackTarget := th.Palette.Primary
 		if t.clickable.Hovered() {
 			trackTarget = th.Palette.PrimaryLight
 		}
-		t.trackAnim.SetTarget(trackTarget)
+		t.trackAnim.SetTargetAt(gtx.Now, trackTarget)
 	} else {
-		t.posAnim.SetTarget(0.0)
+		t.posAnim.SetTargetAt(gtx.Now, 0.0)
 		trackTarget := th.Palette.Outline
 		if t.clickable.Hovered() {
 			trackTarget = theme.Lerp(th.Palette.Outline, th.Palette.OnSurface, 0.15)
 		}
-		t.trackAnim.SetTarget(trackTarget)
+		t.trackAnim.SetTargetAt(gtx.Now, trackTarget)
 	}
 
 	// Initialize track color on first render
@@ -111,14 +111,14 @@ func (t *Toggle) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 		t.focusAnim = style.NewFloatAnimator(180*time.Millisecond, 0)
 	}
 	if gtx.Focused(&t.clickable) {
-		t.focusAnim.SetTarget(1.0)
+		t.focusAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		t.focusAnim.SetTarget(0.0)
+		t.focusAnim.SetTargetAt(gtx.Now, 0.0)
 	}
-	focusProgress := t.focusAnim.Value()
+	focusProgress := t.focusAnim.ValueAt(gtx.Now)
 
 	// Request redraws while animating
-	if t.posAnim.Active() || t.trackAnim.Active() || t.focusAnim.Active() {
+	if t.posAnim.ActiveAt(gtx.Now) || t.trackAnim.ActiveAt(gtx.Now) || t.focusAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
@@ -146,11 +146,11 @@ func (t *Toggle) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 		}
 
 		// Animated track color
-		trackColor := t.trackAnim.Value()
+		trackColor := t.trackAnim.ValueAt(gtx.Now)
 		fillRect(gtx, trackColor, size, radius)
 
 		// Animated knob position
-		pos := t.posAnim.Value()
+		pos := t.posAnim.ValueAt(gtx.Now)
 		minX := float32(padding)
 		maxX := float32(width - knobSize - padding)
 		knobX := int(minX + pos*(maxX-minX))
@@ -218,22 +218,22 @@ func (c *Checkbox) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 	}
 
 	if c.Value {
-		c.checkAnim.SetTarget(1.0)
+		c.checkAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		c.checkAnim.SetTarget(0.0)
+		c.checkAnim.SetTargetAt(gtx.Now, 0.0)
 	}
 
 	if c.focusAnim == nil {
 		c.focusAnim = style.NewFloatAnimator(180*time.Millisecond, 0)
 	}
 	if gtx.Focused(&c.clickable) {
-		c.focusAnim.SetTarget(1.0)
+		c.focusAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		c.focusAnim.SetTarget(0.0)
+		c.focusAnim.SetTargetAt(gtx.Now, 0.0)
 	}
-	focusProgress := c.focusAnim.Value()
+	focusProgress := c.focusAnim.ValueAt(gtx.Now)
 
-	if c.checkAnim.Active() || c.focusAnim.Active() {
+	if c.checkAnim.ActiveAt(gtx.Now) || c.focusAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
@@ -244,7 +244,7 @@ func (c *Checkbox) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions
 		return layout.Flex{Alignment: layout.Middle, Spacing: layout.SpaceSides}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				size := image.Point{X: boxSize, Y: boxSize}
-				checkProgress := c.checkAnim.Value()
+				checkProgress := c.checkAnim.ValueAt(gtx.Now)
 
 				// Focus glow ring around the box
 				if focusProgress > 0.01 {
@@ -329,9 +329,9 @@ func (p *ProgressBar) WithHeight(h unit.Dp) *ProgressBar {
 
 // Layout renders the progress bar with animated fill.
 func (p *ProgressBar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
-	p.fillAnim.SetTarget(p.Value)
+	p.fillAnim.SetTargetAt(gtx.Now, p.Value)
 
-	if p.fillAnim.Active() {
+	if p.fillAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
@@ -344,7 +344,7 @@ func (p *ProgressBar) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 	fillRect(gtx, th.Palette.OutlineVariant, size, radius)
 
 	// Animated fill
-	currentVal := p.fillAnim.Value()
+	currentVal := p.fillAnim.ValueAt(gtx.Now)
 	fillWidth := int(float32(width) * currentVal)
 	if fillWidth > 0 {
 		fillSize := image.Point{X: fillWidth, Y: height}

@@ -42,8 +42,10 @@ func NewDatePicker(initial time.Time) *DatePicker {
 		openAnim:    style.NewFloatAnimator(200*time.Millisecond, 0.0),
 		glowAnim:    style.NewFloatAnimator(200*time.Millisecond, 0.0),
 	}
+	// With no initial date, the calendar opens on the month of the first
+	// frame (see Layout).
 	if initial.IsZero() {
-		dp.viewMonth = time.Date(time.Now().Year(), time.Now().Month(), 1, 0, 0, 0, 0, time.Local)
+		dp.viewMonth = time.Time{}
 	}
 	return dp
 }
@@ -62,16 +64,19 @@ func (dp *DatePicker) WithPlaceholder(p string) *DatePicker {
 
 // Layout renders the date picker.
 func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
+	if dp.viewMonth.IsZero() {
+		dp.viewMonth = time.Date(gtx.Now.Year(), gtx.Now.Month(), 1, 0, 0, 0, 0, time.Local)
+	}
 	fieldH := gtx.Dp(unit.Dp(36))
 	fieldW := gtx.Dp(unit.Dp(200))
 
 	// Focus glow
 	if dp.open {
-		dp.glowAnim.SetTarget(1.0)
+		dp.glowAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		dp.glowAnim.SetTarget(0.0)
+		dp.glowAnim.SetTargetAt(gtx.Now, 0.0)
 	}
-	if dp.glowAnim.Active() {
+	if dp.glowAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
@@ -79,7 +84,7 @@ func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 
 	// Border color
 	borderColor := th.Palette.Outline
-	glowProgress := dp.glowAnim.Value()
+	glowProgress := dp.glowAnim.ValueAt(gtx.Now)
 	if glowProgress > 0.1 {
 		borderColor = th.Palette.Primary
 	}
@@ -111,9 +116,9 @@ func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 		dp.open = !dp.open
 		if dp.open {
 			dp.openAnim = style.NewFloatAnimator(200*time.Millisecond, 0.0)
-			dp.openAnim.SetTarget(1.0)
+			dp.openAnim.SetTargetAt(gtx.Now, 1.0)
 		} else {
-			dp.openAnim.SetTarget(0.0)
+			dp.openAnim.SetTargetAt(gtx.Now, 0.0)
 		}
 	}
 
@@ -126,9 +131,9 @@ func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 	totalDims := layout.Dimensions{Size: fieldSize}
 
 	// Calendar popup
-	if dp.open || (dp.openAnim != nil && dp.openAnim.Active()) {
-		progress := dp.openAnim.Value()
-		if dp.openAnim.Active() {
+	if dp.open || (dp.openAnim != nil && dp.openAnim.ActiveAt(gtx.Now)) {
+		progress := dp.openAnim.ValueAt(gtx.Now)
+		if dp.openAnim.ActiveAt(gtx.Now) {
 			gtx.Execute(op.InvalidateCmd{})
 		}
 
@@ -148,7 +153,7 @@ func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 		}
 		if _, ok := ev.(pointer.Event); ok {
 			dp.open = false
-			dp.openAnim.SetTarget(0.0)
+			dp.openAnim.SetTargetAt(gtx.Now, 0.0)
 		}
 	}
 
@@ -226,7 +231,7 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 	firstDay := dp.viewMonth
 	startWeekday := int(firstDay.Weekday())
 	daysInMonth := daysIn(firstDay.Month(), firstDay.Year())
-	today := time.Now()
+	today := gtx.Now
 
 	for week := 0; week < 6; week++ {
 		for dow := 0; dow < 7; dow++ {
@@ -283,7 +288,7 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 				gtx.Execute(op.InvalidateCmd{})
 				dp.Value = thisDate
 				dp.open = false
-				dp.openAnim.SetTarget(0.0)
+				dp.openAnim.SetTargetAt(gtx.Now, 0.0)
 				if dp.OnChange != nil {
 					dp.OnChange(thisDate)
 				}

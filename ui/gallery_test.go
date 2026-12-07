@@ -22,8 +22,7 @@ type galleryCase struct {
 	// blank views may lay out to nothing (Empty, a false If).
 	blank bool
 	// overlay views (a shown dialog, an open drawer, toasts) draw over the
-	// window. Their animations run on the wall clock, not the frame time,
-	// so only TestGalleryOverlays waits for them.
+	// window, after a fade or slide-in that TestGalleryOverlays waits out.
 	overlay bool
 	// covers: once shown, the overlay reports the window's size (dialogs);
 	// otherwise it takes no room (drawers, toasts).
@@ -256,27 +255,23 @@ func TestGalleryLaysOut(t *testing.T) {
 	}
 }
 
-// Once they have faded or slid in (250ms at most), shown dialogs report
-// the window's size, and drawers and toasts, which draw over the content
-// after it, take no room.
+// Once they have faded or slid in (250ms of frame time at most), shown
+// dialogs report the window's size, and drawers and toasts, which draw
+// over the content after it, take no room.
 func TestGalleryOverlaysCoverTheWindow(t *testing.T) {
 	size := image.Pt(800, 600)
-	var overlays []galleryCase
-	var views []View
+	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	for _, c := range galleryCases() {
-		if c.overlay {
-			v := c.make()
-			galleryLayout(theme.FluentLight(), size, v, time.Now()) // starts the animation
-			overlays, views = append(overlays, c), append(views, v)
+		if !c.overlay {
+			continue
 		}
-	}
-	time.Sleep(300 * time.Millisecond)
-	for i, c := range overlays {
+		v := c.make()
+		galleryLayout(theme.FluentLight(), size, v, t0) // starts the animation
 		want := image.Point{}
 		if c.covers {
 			want = size
 		}
-		if d := galleryLayout(theme.FluentLight(), size, views[i], time.Now()); d.Size != want {
+		if d := galleryLayout(theme.FluentLight(), size, v, t0.Add(300*time.Millisecond)); d.Size != want {
 			t.Errorf("%s: size %v, want %v", c.name, d.Size, want)
 		}
 	}

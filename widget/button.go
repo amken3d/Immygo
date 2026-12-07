@@ -115,12 +115,12 @@ func (b *Button) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 		b.focusAnim = style.NewFloatAnimator(180*time.Millisecond, 0)
 	}
 	if focused {
-		b.focusAnim.SetTarget(1.0)
+		b.focusAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		b.focusAnim.SetTarget(0.0)
+		b.focusAnim.SetTargetAt(gtx.Now, 0.0)
 	}
-	focusProgress := b.focusAnim.Value()
-	if b.focusAnim.Active() {
+	focusProgress := b.focusAnim.ValueAt(gtx.Now)
+	if b.focusAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 

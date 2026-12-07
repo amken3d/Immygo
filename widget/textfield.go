@@ -191,13 +191,13 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 	// Animate focus glow
 	if focused {
-		t.glowAnim.SetTarget(1.0)
+		t.glowAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		t.glowAnim.SetTarget(0.0)
+		t.glowAnim.SetTargetAt(gtx.Now, 0.0)
 	}
-	glowProgress := t.glowAnim.Value()
+	glowProgress := t.glowAnim.ValueAt(gtx.Now)
 
-	if t.glowAnim.Active() {
+	if t.glowAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 

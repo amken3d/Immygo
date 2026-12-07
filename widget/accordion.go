@@ -90,26 +90,26 @@ func (a *Accordion) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 			gtx.Execute(op.InvalidateCmd{})
 			item.Expanded = !item.Expanded
 			if item.Expanded {
-				item.expandAnim.SetTarget(1.0)
+				item.expandAnim.SetTargetAt(gtx.Now, 1.0)
 				// Close others if single open
 				if a.SingleOpen {
 					for j, other := range a.Items {
 						if j != i && other.Expanded {
 							other.Expanded = false
-							other.expandAnim.SetTarget(0.0)
+							other.expandAnim.SetTargetAt(gtx.Now, 0.0)
 						}
 					}
 				}
 			} else {
-				item.expandAnim.SetTarget(0.0)
+				item.expandAnim.SetTargetAt(gtx.Now, 0.0)
 			}
 			if a.OnToggle != nil {
 				a.OnToggle(i, item.Expanded)
 			}
 		}
 
-		progress := item.expandAnim.Value()
-		if item.expandAnim.Active() {
+		progress := item.expandAnim.ValueAt(gtx.Now)
+		if item.expandAnim.ActiveAt(gtx.Now) {
 			gtx.Execute(op.InvalidateCmd{})
 		}
 

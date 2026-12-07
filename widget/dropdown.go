@@ -149,20 +149,20 @@ func (dd *DropDown) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 
 	// Animate
 	if dd.open {
-		dd.openAnim.SetTarget(1.0)
+		dd.openAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		dd.openAnim.SetTarget(0.0)
+		dd.openAnim.SetTargetAt(gtx.Now, 0.0)
 	}
 
 	hovered := dd.headerClick.Hovered()
 	focused := gtx.Focused(&dd.headerClick)
 	if hovered || focused {
-		dd.glowAnim.SetTarget(1.0)
+		dd.glowAnim.SetTargetAt(gtx.Now, 1.0)
 	} else {
-		dd.glowAnim.SetTarget(0.0)
+		dd.glowAnim.SetTargetAt(gtx.Now, 0.0)
 	}
 
-	if dd.openAnim.Active() || dd.glowAnim.Active() {
+	if dd.openAnim.ActiveAt(gtx.Now) || dd.glowAnim.ActiveAt(gtx.Now) {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 
@@ -172,7 +172,7 @@ func (dd *DropDown) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 	headerDims := dd.layoutHeader(gtx, th, width)
 
 	// Render popup using deferred ops so it draws above parent clip regions
-	openProgress := dd.openAnim.Value()
+	openProgress := dd.openAnim.ValueAt(gtx.Now)
 	if openProgress > 0.01 {
 		macro := op.Record(gtx.Ops)
 		popupOff := op.Offset(image.Pt(0, headerDims.Size.Y+4)).Push(gtx.Ops)
