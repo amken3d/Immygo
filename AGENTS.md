@@ -26,7 +26,8 @@ sudo apt-get install -y libwayland-dev libx11-dev libx11-xcb-dev \
 go build ./...
 go vet ./...
 go test -short ./...   # the quick loop
-go test ./...          # everything, as CI runs it (Go 1.26 and the latest Go)
+go test -race ./...    # everything, with the race detector, as CI runs it
+                       # (Go 1.26 and the latest Go)
 GOOS=js GOARCH=wasm go build ./examples/...
 ```
 
