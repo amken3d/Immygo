@@ -25,6 +25,13 @@ func stepCtx(ops *op.Ops) layout.Context {
 
 func lightTheme() *theme.Theme { return theme.FluentLight() }
 
+// stepCtxFor is a context for one layout at size, with its own ops.
+func stepCtxFor(size image.Point) layout.Context {
+	gtx := stepCtx(new(op.Ops))
+	gtx.Constraints = layout.Constraints{Max: size}
+	return gtx
+}
+
 func TestFrameStepRunsPostBeforeBuild(t *testing.T) {
 	resetRedraw(t)
 	var ops op.Ops

@@ -457,7 +457,7 @@ Styled wraps any View with modifiers.
 - `func Frame(borderWidth float32, borderColor color.NRGBA, radius unit.Dp, child View) *Styled` — Frame wraps any view with a border and optional rounded corners.
 - `func Pad(dp unit.Dp, child View) *Styled` — Pad wraps any view with padding.
 - `func Style(v View) *Styled` — Style wraps any View so you can apply modifiers to it:
-- `func Translate(x, y unit.Dp, child View) *Styled` — Translate offsets a view by the given amount.
+- `func Translate(x, y unit.Dp, child View) *Styled` — Translate draws a view moved by x and y, without changing the space it takes in its parent.
 - `func (s *Styled) Background(c color.NRGBA) *Styled` — Background sets a background color.
 - `func (s *Styled) Border(width float32, c color.NRGBA) *Styled` — Border adds a border around the view.
 - `func (s *Styled) BorderRadius(width float32, c color.NRGBA, radius unit.Dp) *Styled` — BorderRadius adds a border with rounded corners.
