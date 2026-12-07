@@ -186,6 +186,6 @@ func TestNoDebugWarnings(t *testing.T) {
   list and data grid, live data from a goroutine, a dialog, page navigation
   and theme switching.
 - `reference/pitfalls.md`: symptoms, causes and fixes, including every
-  behaviour change in v0.1.7 and every `IMMYGO_DEBUG` warning.
+  behaviour change since v0.1.7 and every `IMMYGO_DEBUG` warning.
 - Without this skill installed: `immygo docs [api|recipes|pitfalls]` prints
   the same files.

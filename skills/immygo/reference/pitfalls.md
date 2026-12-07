@@ -113,6 +113,18 @@ was never read.
 **Fix.** Nothing to do for the usual `if a.Active() { ui.Invalidate() }`;
 code that relied on `Active()` staying true must keep its own flag.
 
+## Since v0.1.9: the frame clock
+
+### In an offscreen render or a hand-made Gio loop, dialogs and dropdowns never open
+
+**Cause.** Widgets animate on `gtx.Now`, the frame time. A
+`layout.Context` built by hand without `Now` holds every animation at its
+start.
+
+**Fix.** Set `Now: time.Now()` (or your frame time) in the context.
+`ui.Layout` does this for you when `Now` is zero; code that calls
+`widget` layouts directly must do it itself.
+
 ## Widgets
 
 ### Typed text vanishes, a slider snaps back, a dropdown will not stay open

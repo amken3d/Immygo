@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"testing"
+	"time"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -42,5 +43,22 @@ func TestLayoutDrawsViewWithoutRun(t *testing.T) {
 
 	if got := Layout(gtx, th, nil); got != (layout.Dimensions{}) {
 		t.Fatalf("Layout(nil) = %v, want zero dimensions", got)
+	}
+}
+
+// A context built by hand without Now gets the wall clock, so animations
+// run in offscreen renders as they did before widgets used gtx.Now.
+func TestLayoutFillsInAZeroNow(t *testing.T) {
+	var got time.Time
+	v := ViewFunc(func(gtx layout.Context, th *theme.Theme) layout.Dimensions { got = gtx.Now; return layout.Dimensions{} })
+	before := time.Now()
+	Layout(layout.Context{Ops: new(op.Ops)}, theme.FluentLight(), v)
+	if got.Before(before) || time.Since(got) > time.Minute {
+		t.Errorf("the view saw Now = %v, want the wall clock", got)
+	}
+	set := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	Layout(layout.Context{Ops: new(op.Ops), Now: set}, theme.FluentLight(), v)
+	if !got.Equal(set) {
+		t.Errorf("a context's own Now was replaced: %v", got)
 	}
 }
