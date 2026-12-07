@@ -275,6 +275,7 @@ InputView wraps a TextField.
 - `func (i *InputView) Error(msg string) *InputView` — Error sets error text rendered below the field in the error color and turns the border red.
 - `func (i *InputView) Height(dp unit.Dp) *Styled`
 - `func (i *InputView) Helper(msg string) *InputView` — Helper sets helper text rendered below the field in muted color.
+- `func (i *InputView) Label(text string) *InputView` — Label names the input for accessibility services and ui/uitest, which find it by this text.
 - `func (i *InputView) MinWidth(dp unit.Dp) *Styled`
 - `func (i *InputView) MultiLine() *InputView` — MultiLine enables multi-line editing.
 - `func (i *InputView) OnChange(fn func(string)) *InputView` — OnChange sets a callback invoked when the text changes.
@@ -421,6 +422,7 @@ SliderView wraps a Slider range control.
 
 - `func Slider(min, max, value float32) *SliderView` — Slider creates a horizontal slider with a value range.
 - `func (s *SliderView) Background(c color.NRGBA) *Styled`
+- `func (s *SliderView) Label(text string) *SliderView` — Label names the slider for accessibility services and ui/uitest, which find it by this text.
 - `func (s *SliderView) OnChange(fn func(float32)) *SliderView` — OnChange sets the change handler.
 - `func (s *SliderView) Padding(dp unit.Dp) *Styled`
 - `func (s *SliderView) SetValue(v float32)` — SetValue sets the slider value (between min and max).
@@ -462,6 +464,7 @@ Styled wraps any View with modifiers.
 - `func (s *Styled) Cursor(c pointer.Cursor) *Styled` — Cursor sets the mouse cursor when hovering over this view.
 - `func (s *Styled) Focusable(tag event.Tag) *Styled` — Focusable makes a view focusable via Tab key navigation.
 - `func (s *Styled) Height(dp unit.Dp) *Styled` — Height sets a fixed height.
+- `func (s *Styled) Label(text string) *Styled` — Label names the view for accessibility services and ui/uitest, which find it by this text.
 - `func (s *Styled) MaxHeight(dp unit.Dp) *Styled` — MaxHeight sets a maximum height.
 - `func (s *Styled) MaxWidth(dp unit.Dp) *Styled` — MaxWidth sets a maximum width.
 - `func (s *Styled) MinHeight(dp unit.Dp) *Styled` — MinHeight sets a minimum height.
@@ -525,6 +528,7 @@ ToggleView wraps a Toggle.
 
 - `func Toggle(value bool) *ToggleView` — Toggle creates a toggle switch.
 - `func (t *ToggleView) Background(c color.NRGBA) *Styled`
+- `func (t *ToggleView) Label(text string) *ToggleView` — Label names the toggle for accessibility services and ui/uitest, which find it by this text.
 - `func (t *ToggleView) OnChange(fn func(bool)) *ToggleView` — OnChange sets the change handler.
 - `func (t *ToggleView) Padding(dp unit.Dp) *Styled`
 - `func (t *ToggleView) SetValue(on bool)` — SetValue sets the toggle state.

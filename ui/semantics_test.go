@@ -136,3 +136,52 @@ func TestInputSemantics(t *testing.T) {
 		}
 	}
 }
+
+// labelled returns the node labelled text, failing if there is not exactly one.
+func labelled(t *testing.T, nodes []input.SemanticNode, text string) input.SemanticNode {
+	t.Helper()
+	var found []input.SemanticNode
+	for _, n := range nodes {
+		if n.Desc.Label == text {
+			found = append(found, n)
+		}
+	}
+	if len(found) != 1 {
+		t.Fatalf("%d nodes labelled %q, want 1", len(found), text)
+	}
+	return found[0]
+}
+
+func TestLabels(t *testing.T) {
+	size := image.Pt(800, 600)
+	if n := labelled(t, semanticNodes(t, Toggle(false).Label("Dark mode"), size), "Dark mode"); n.Desc.Class != semantic.Switch {
+		t.Errorf("Toggle label is on a %v node, want Switch", n.Desc.Class)
+	}
+	if n := labelled(t, semanticNodes(t, Slider(0, 10, 3).Label("Volume"), size), "Volume"); n.Desc.Gestures == 0 {
+		t.Error("Slider label is not on its input area")
+	}
+	// The placeholder names the Input, and its drawn text lies inside it.
+	if n := control(t, semanticNodes(t, Input().Placeholder("Name"), size), "Name"); n.Desc.Class != semantic.Editor || n.Desc.Label != "Name" {
+		t.Errorf("an Input's placeholder leads to a %v node labelled %q, want the Editor labelled Name", n.Desc.Class, n.Desc.Label)
+	}
+	nodes := semanticNodes(t, Input().Placeholder("p").Label("Email"), size)
+	if n := labelled(t, nodes, "Email"); n.Desc.Class != semantic.Editor {
+		t.Errorf("Input label is on a %v node, want Editor", n.Desc.Class)
+	}
+	if n := labelled(t, semanticNodes(t, Icon(IconStar).OnTap(func() {}).Label("Favourite"), size), "Favourite"); n.Desc.Gestures&input.ClickGesture == 0 || n.Desc.Class != semantic.Button {
+		t.Errorf("Styled label: class %v, gestures %v; want a clickable Button", n.Desc.Class, n.Desc.Gestures)
+	}
+	if n := labelled(t, semanticNodes(t, Style(Icon(IconStar)).Label("Star"), size), "Star"); n.Desc.Bounds.Empty() {
+		t.Error("Styled label without OnTap has no area")
+	}
+}
+
+// A label is for the semantic tree only: it draws nothing and takes no room.
+func TestLabelDrawsNothing(t *testing.T) {
+	size := image.Pt(800, 600)
+	plain := galleryLayout(theme.FluentLight(), size, Toggle(false), time.Now())
+	named := galleryLayout(theme.FluentLight(), size, Toggle(false).Label("x"), time.Now())
+	if plain.Size != named.Size {
+		t.Errorf("Label changed the size: %v, want %v", named.Size, plain.Size)
+	}
+}

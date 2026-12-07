@@ -23,6 +23,17 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ### Added
 
+- Widgets report their role (button, checkbox, radio button, switch,
+  editor), whether they are selected or disabled, and their label to Gio's
+  semantic tree, which accessibility services read. New `Label` methods on
+  `Toggle`, `Slider`, `Input` and `Styled` name widgets that have no text
+  of their own; an `Input` without one uses its placeholder. A label is
+  not drawn.
+- `style` animators have variants that take the frame time
+  (`SetTargetAt`, `ValueAt`, `ActiveAt`, `TransitionToAt`, `CurrentAt`).
+  ImmyGo's widgets now animate on the frame time (`gtx.Now`) instead of
+  the wall clock; on screen nothing changes, and a test can move time
+  forward without sleeping.
 - A container image of the MCP server (`Dockerfile`) and its MCP Registry
   entry (`server.json`). From the next release, each release tag pushes
   the image to `ghcr.io/amken3d/immygo` and lists the server in the

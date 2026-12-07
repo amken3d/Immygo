@@ -53,6 +53,14 @@ func (i *InputView) Placeholder(p string) *InputView {
 	return i
 }
 
+// Label names the input for accessibility services and ui/uitest, which
+// find it by this text. It is not drawn. Without a Label, the placeholder
+// names the input.
+func (i *InputView) Label(text string) *InputView {
+	i.field.Label = text
+	return i
+}
+
 // MultiLine enables multi-line editing.
 func (i *InputView) MultiLine() *InputView {
 	i.field.Editor.SingleLine = false

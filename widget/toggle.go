@@ -37,6 +37,9 @@ const (
 type Toggle struct {
 	Value    bool
 	OnChange func(bool)
+	// Label names the toggle in the semantic tree (for accessibility
+	// services and ui/uitest). It is not drawn.
+	Label string
 
 	// Variant selects between standard (default) and slim density.
 	Variant ToggleVariant
@@ -136,6 +139,9 @@ func (t *Toggle) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 
 	return t.clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		describe(gtx, semantic.Switch, t.Value, false)
+		if t.Label != "" {
+			semantic.LabelOp(t.Label).Add(gtx.Ops)
+		}
 		size := image.Point{X: width, Y: height}
 		radius := height / 2
 

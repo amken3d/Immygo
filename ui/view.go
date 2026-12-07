@@ -36,6 +36,7 @@ import (
 	"image"
 	"image/color"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -421,6 +422,7 @@ func (s *Styled) Rounded(radius unit.Dp) *Styled {
 type tapMod struct {
 	onClick func()
 	site    uintptr // call site of OnTap; keys the persistent gesture state
+	label   string  // set by Styled.Label
 }
 
 func (t *tapMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
@@ -436,8 +438,42 @@ func (t *tapMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Di
 		}
 	}
 	return clickable.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		semantic.Button.Add(gtx.Ops)
+		if t.label != "" {
+			semantic.LabelOp(t.label).Add(gtx.Ops)
+		}
 		return next.layout(gtx, th)
 	})
+}
+
+// labelMod names a view's area in the semantic tree.
+type labelMod struct{ text string }
+
+func (m labelMod) apply(gtx layout.Context, th *theme.Theme, next View) layout.Dimensions {
+	macro := op.Record(gtx.Ops)
+	dims := next.layout(gtx, th)
+	call := macro.Stop()
+	area := clip.Rect(image.Rectangle{Max: dims.Size}).Push(gtx.Ops)
+	semantic.LabelOp(m.text).Add(gtx.Ops)
+	call.Add(gtx.Ops)
+	area.Pop()
+	return dims
+}
+
+// Label names the view for accessibility services and ui/uitest, which
+// find it by this text. It is not drawn. With OnTap, it names the
+// tappable area; use it for icon buttons and anything else clickable with
+// no text of its own:
+//
+//	ui.Icon(ui.IconStar).OnTap(toggleFavourite).Label("Favourite")
+func (s *Styled) Label(text string) *Styled {
+	for i := len(s.mods) - 1; i >= 0; i-- {
+		if t, ok := s.mods[i].(*tapMod); ok {
+			t.label = text
+			return s
+		}
+	}
+	return s.addMod(labelMod{text})
 }
 
 // OnTap makes any view tappable/clickable.

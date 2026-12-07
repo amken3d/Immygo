@@ -52,7 +52,11 @@ func textFieldWidth(c layout.Constraints, defaultW int, singleLine bool) int {
 // TextField is a styled text input with placeholder, border, and focus states.
 // Features an animated focus glow ring and bottom accent line.
 type TextField struct {
-	Placeholder  string
+	Placeholder string
+	// Label names the field in the semantic tree (for accessibility
+	// services and ui/uitest). It is not drawn. Without it, the
+	// placeholder names the field.
+	Label        string
 	CornerRadius unit.Dp
 	Disabled     bool
 	OnSubmit     func(string)
@@ -138,6 +142,15 @@ func (t *TextField) SetText(s string) {
 // Layout renders the text field with animated focus effects.
 // Follows Gio's material.Editor pattern: Editor.Layout is called directly
 // (not inside layout.Stack) so that event routing works correctly.
+// semanticLabel is the field's name in the semantic tree: its Label, or
+// else its placeholder.
+func (t *TextField) semanticLabel() string {
+	if t.Label != "" {
+		return t.Label
+	}
+	return t.Placeholder
+}
+
 func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	// Process editor events (required for Editor to work)
 	for {
@@ -317,13 +330,17 @@ func (t *TextField) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 					area := clip.Rect(image.Rectangle{Max: dims.Size}).Push(gtx.Ops)
 					semantic.Editor.Add(gtx.Ops)
 					semantic.EnabledOp(!t.Disabled).Add(gtx.Ops)
+					if name := t.semanticLabel(); name != "" {
+						semantic.LabelOp(name).Add(gtx.Ops)
+					}
 					editorCall.Add(gtx.Ops)
-					area.Pop()
-
-					// Show hint when empty
+					// Show hint when empty. It is drawn inside the
+					// editor's area, so its text and the editor are one
+					// control in the semantic tree.
 					if t.Editor.Len() == 0 {
 						hintCall.Add(gtx.Ops)
 					}
+					area.Pop()
 
 					return dims
 				})
