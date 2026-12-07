@@ -87,6 +87,7 @@ type App struct {
 	now    time.Time
 	router input.Router
 	ops    op.Ops
+	clicks int // clicks so far; spaces their pointer times apart
 }
 
 // New lays out the view that build returns, the way ui.Run would, and

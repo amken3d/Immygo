@@ -109,9 +109,14 @@ func (a *App) matches(label string) []match {
 		if n.Desc.Label == "" || (label != "" && n.Desc.Label != label) {
 			continue
 		}
-		at, control := n, false
+		// The control is the nearest node at or above the label that says
+		// what it is (button, checkbox, editor, ...). A click gesture alone
+		// does not make one: scroll and drag areas take presses too. A
+		// labelled area that takes input itself (a Slider) is its own
+		// control.
+		at, control := n, n.Desc.Gestures != 0
 		for c, ok := n, true; ok; c, ok = byID[c.ParentID] {
-			if c.Desc.Gestures&input.ClickGesture != 0 || c.Desc.Class == semantic.Editor {
+			if c.Desc.Class != semantic.Unknown {
 				at, control = c, true
 				break
 			}
