@@ -31,6 +31,13 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   code anyway. *Migration:* to have a model write a new app, use
   `immygo new myapp --ai "..."`, which works as before; in Go code, use
   `ai.GenerateCode`.
+- **The `mcp` AI provider no longer calls `immygo_generate_code` by
+  default.** With no `--mcp-tool` (or `IMMYGO_MCP_TOOL`), it asks the
+  server for its tools and calls the only one, or `immygo_generate_code`
+  if the server still offers it; a server with several tools gets an
+  error that lists them. The old default named a tool that no server
+  ImmyGo ships provides, so the call failed. *Migration:* if your server
+  has several tools, name the one to call with `--mcp-tool`.
 - **`ui.GridAuto` is now the function its documentation shows.**
   `ui.Grid(...).Rows(ui.GridStar(1), ui.GridAuto())` did not compile:
   `ui.GridAuto` was the `layout.GridAuto` size-mode constant, which no `ui`

@@ -25,7 +25,8 @@ func TestMain(m *testing.M) {
 // noise a real server may send: a log line, a notification, a reply to
 // another request and an id that is not a number. mode picks the answer
 // to tools/call: echo, tool-error, rpc-error, bad-result or exit; with
-// init-error, initialize fails.
+// init-error, initialize fails. tools/list lists the comma-separated names
+// in IMMYGO_FAKE_MCP_TOOLS, or make_ui when it is unset.
 func fakeMCPServer(mode string, in io.Reader, out io.Writer) {
 	sc := bufio.NewScanner(in)
 	for sc.Scan() {
@@ -51,6 +52,19 @@ func fakeMCPServer(mode string, in io.Reader, out io.Writer) {
 			reply(`"error":{"code":-32000,"message":"not today"}`)
 		case req.Method == "initialize":
 			reply(`"result":{"protocolVersion":"2024-11-05"}`)
+		case req.Method == "tools/list":
+			names, ok := os.LookupEnv("IMMYGO_FAKE_MCP_TOOLS")
+			if !ok {
+				names = "make_ui"
+			}
+			var tools []map[string]string
+			for _, n := range strings.Split(names, ",") {
+				if n != "" {
+					tools = append(tools, map[string]string{"name": n})
+				}
+			}
+			list, _ := json.Marshal(map[string]any{"tools": tools})
+			reply(`"result":` + string(list))
 		case mode == "echo":
 			content, _ := json.Marshal([]mcpContentBlock{
 				{Type: "text", Text: "tool=" + req.Params.Name},
@@ -97,10 +111,36 @@ func TestMCPClientCallsTheTool(t *testing.T) {
 	}
 }
 
-func TestMCPClientDefaults(t *testing.T) {
-	m := NewMCPClientProvider("srv --flag", "")
-	if m.tool != "immygo_generate_code" || m.Name() != "mcp (srv --flag)" {
-		t.Errorf("tool %q, name %q", m.tool, m.Name())
+func TestMCPClientName(t *testing.T) {
+	if got := NewMCPClientProvider("srv --flag", "").Name(); got != "mcp (srv --flag)" {
+		t.Errorf("name %q", got)
+	}
+}
+
+// With no tool named, the client asks the server for its tools: it uses
+// the only one, or immygo_generate_code (the old default) when offered,
+// and otherwise says which tools there are.
+func TestMCPClientPicksTheTool(t *testing.T) {
+	cases := []struct{ tools, want, wantErr string }{
+		{"make_ui", "tool=make_ui", ""},
+		{"search,immygo_generate_code", "tool=immygo_generate_code", ""},
+		{"search,make_ui", "", "offers several tools (search, make_ui); choose one with --mcp-tool or IMMYGO_MCP_TOOL"},
+		{"", "", "offers no tools"},
+	}
+	for _, c := range cases {
+		t.Run(c.tools, func(t *testing.T) {
+			t.Setenv("IMMYGO_FAKE_MCP_TOOLS", c.tools)
+			got, err := fakeMCP(t, "echo", "").Complete(context.Background(), "", conversation)
+			if c.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+					t.Errorf("error %v, want it to contain %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil || !strings.HasPrefix(got, c.want+"\n") {
+				t.Errorf("reply %q, %v; want it to start with %q", got, err, c.want)
+			}
+		})
 	}
 }
 

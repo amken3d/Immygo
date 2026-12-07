@@ -200,7 +200,7 @@ AI Provider Options (for dev --ai and new --ai):
   --yzma-model <path>       Path to GGUF model file for local Yzma inference
   --yzma-lib <path>         Path to llama.cpp shared library (or set YZMA_LIB)
   --mcp-command <cmd>       MCP server command (e.g. "npx @some/mcp-server")
-  --mcp-tool <name>         MCP tool name to call (default: immygo_generate_code)
+  --mcp-tool <name>         MCP tool to call (default: the server's only tool)
 
 Environment Variables:
   IMMYGO_PROVIDER           Same as --provider

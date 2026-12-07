@@ -126,8 +126,9 @@ Connect to any MCP-compatible server for code generation. This lets you use cust
 # Set the MCP server command
 export IMMYGO_MCP_COMMAND="npx @some/mcp-server"
 
-# Optionally specify which tool to call (default: immygo_generate_code;
-# ImmyGo's own `immygo mcp` server does not provide it)
+# Name the tool to call if the server has more than one. Without it, the
+# client uses the server's only tool, or immygo_generate_code if offered.
+# (ImmyGo's own `immygo mcp` server has no code generation tool.)
 export IMMYGO_MCP_TOOL="my_code_gen_tool"
 
 # Use it
@@ -153,7 +154,7 @@ Provider selection can be configured via CLI flags or environment variables. CLI
 | `--yzma-lib <path>` | `YZMA_LIB` | Path to llama.cpp shared library |
 | | `IMMYGO_OLLAMA_HOST` | Ollama API URL (default: `http://localhost:11434`) |
 | `--mcp-command <cmd>` | `IMMYGO_MCP_COMMAND` | MCP server command to spawn |
-| `--mcp-tool <name>` | `IMMYGO_MCP_TOOL` | MCP tool name (default: `immygo_generate_code`) |
+| `--mcp-tool <name>` | `IMMYGO_MCP_TOOL` | MCP tool to call (default: the server's only tool, or `immygo_generate_code` if it has that) |
 | | `ANTHROPIC_API_KEY` | Anthropic API key |
 
 ### Programmatic Provider Configuration
