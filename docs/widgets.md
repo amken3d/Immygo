@@ -467,10 +467,11 @@ alert := ui.Alert("Operation complete")
 dlg.Show()
 dlg.Hide()
 
-// Place at the end of your view tree (renders on top)
+// Put it anywhere in the view tree: when shown, it is drawn over the
+// whole window, after everything else, and takes no room.
 ui.VStack(
     content,
-    dlg,  // renders as overlay when visible
+    dlg,
 )
 ```
 
@@ -786,7 +787,7 @@ drawer.Close()
 drawer.Toggle()
 drawer.IsOpen() // bool
 
-// Place at end of view tree (renders as overlay)
+// Anywhere in the view tree: it is drawn over the whole window and takes no room
 ui.VStack(mainContent, drawer)
 ```
 

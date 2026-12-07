@@ -301,10 +301,8 @@ func New() (build func() ui.View, themeRef *ui.ThemeRefValue) {
 							showcaseCanvas, snack, count, doubled))),
 				).Spacing(0),
 			).
-			// Overlays — siblings of the main column, layered above content.
-			// Drawer and Snackbar position themselves against the full window
-			// and report zero size, so they are anchored at the top-left
-			// origin; any other alignment would shift them off-screen.
+			// Overlays: drawn over the whole window after the rest of the
+			// frame, wherever they sit in the tree.
 			Child(ui.ZTopLeft, drawer).
 			Child(ui.ZCenter, dlg).
 			Child(ui.ZTopLeft, snack)

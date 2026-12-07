@@ -472,3 +472,34 @@ func TestInteractButtonsWithOneLabel(t *testing.T) {
 		t.Errorf("the second Delete button deleted row %d, want 1", deleted)
 	}
 }
+
+// Overlays sit at the end of a VStack below a page that fills the window,
+// as the docs show them; they still cover the window, not the space left
+// under the page.
+func TestInteractOverlaysAfterAFullPage(t *testing.T) {
+	snack := ui.SnackbarManager()
+	drawer := ui.Drawer(ui.Text("Menu"))
+	dlg := ui.Dialog("Delete it?")
+	app := uitest.New(t, func() ui.View {
+		return ui.VStack(ui.FixedSpacer(0, 600), drawer, snack, dlg)
+	})
+	snack.Show("Saved")
+	app.Advance(time.Second)
+	if !app.Has("Saved") {
+		t.Error("the snackbar is not on screen")
+	} else if n := app.Find("Saved"); n.Bounds.Max.Y > 600 || n.Bounds.Min.Y < 400 {
+		t.Errorf("snackbar at %v, want it near the bottom of the 800×600 window", n.Bounds)
+	}
+	drawer.Open()
+	app.Advance(time.Second)
+	if !app.Has("Menu") {
+		t.Error("the open drawer is not on screen")
+	}
+	drawer.Close()
+	app.Advance(time.Second)
+	dlg.Show()
+	app.Advance(time.Second)
+	if !app.Has("Delete it?") {
+		t.Error("the shown dialog is not on screen")
+	}
+}

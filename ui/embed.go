@@ -37,5 +37,5 @@ func Layout(gtx layout.Context, th *theme.Theme, v View) layout.Dimensions {
 	if gtx.Now.IsZero() {
 		gtx.Now = time.Now()
 	}
-	return v.layout(gtx, th)
+	return layoutRoot(gtx, th, v)
 }

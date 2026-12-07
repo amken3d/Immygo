@@ -24,9 +24,6 @@ type galleryCase struct {
 	// overlay views (a shown dialog, an open drawer, toasts) draw over the
 	// window, after a fade or slide-in that TestGalleryOverlays waits out.
 	overlay bool
-	// covers: once shown, the overlay reports the window's size (dialogs);
-	// otherwise it takes no room (drawers, toasts).
-	covers bool
 }
 
 func galleryGraph() (*widget.Graph, *widget.Catalog) {
@@ -128,8 +125,8 @@ func galleryCases() []galleryCase {
 				OnResult(func(widget.DialogResult) {})
 			d.Show()
 			return d
-		}, overlay: true, covers: true},
-		{name: "Alert shown", make: func() View { a := Alert("Saved"); a.Show(); return a }, overlay: true, covers: true},
+		}, overlay: true},
+		{name: "Alert shown", make: func() View { a := Alert("Saved"); a.Show(); return a }, overlay: true},
 		{name: "Drawer open", make: func() View {
 			d := Drawer(Text("menu")).RightSide().Width(220)
 			d.Open()
@@ -256,9 +253,10 @@ func TestGalleryLaysOut(t *testing.T) {
 }
 
 // Once they have faded or slid in (250ms of frame time at most), shown
-// dialogs report the window's size, and drawers and toasts, which draw
-// over the content after it, take no room.
-func TestGalleryOverlaysCoverTheWindow(t *testing.T) {
+// dialogs, drawers and toasts take no room: they are drawn over the whole
+// frame after the rest of it (TestInteractOverlaysAfterAFullPage checks
+// where).
+func TestGalleryOverlaysTakeNoRoom(t *testing.T) {
 	size := image.Pt(800, 600)
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	for _, c := range galleryCases() {
@@ -268,9 +266,6 @@ func TestGalleryOverlaysCoverTheWindow(t *testing.T) {
 		v := c.make()
 		galleryLayout(theme.FluentLight(), size, v, t0) // starts the animation
 		want := image.Point{}
-		if c.covers {
-			want = size
-		}
 		if d := galleryLayout(theme.FluentLight(), size, v, t0.Add(300*time.Millisecond)); d.Size != want {
 			t.Errorf("%s: size %v, want %v", c.name, d.Size, want)
 		}

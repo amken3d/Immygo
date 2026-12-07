@@ -37,6 +37,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   per place in the code, and per repetition when made in a loop, as
   `OnTap` does. *Migration:* none unless code relied on two buttons with
   one label sharing a handler; give each its own `OnClick`.
+- **Shown dialogs take no room.** A dialog, like a drawer and a snackbar,
+  is now drawn over the whole window after the rest of the frame, wherever
+  it sits in the view tree, and its view reports a size of zero; a shown
+  dialog used to report the size of the space it was given. *Migration:*
+  none for dialogs placed as the docs show; code that measured a shown
+  dialog's view should measure the window instead.
 - **The `mcp` AI provider no longer calls `immygo_generate_code` by
   default.** With no `--mcp-tool` (or `IMMYGO_MCP_TOOL`), it asks the
   server for its tools and calls the only one, or `immygo_generate_code`
@@ -102,6 +108,10 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   made a new scroll position or hover state every frame, so only views
   made once outside build worked (and `WithTooltip` never did). They keep
   their state per place in the code, as `OnTap` does.
+- Dialogs, drawers and snackbars placed after a page in a `VStack`, as the
+  docs show, are on screen. They measured the window from the space their
+  parent gave them, so below a page that filled the window they were drawn
+  off-screen.
 - `ai.Engine.CompleteStream` no longer keeps a prompt that got no answer
   (an error, or an engine that was not loaded) in the history; `Complete`
   already dropped it. The prompt and its reply are added together when the

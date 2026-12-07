@@ -165,7 +165,9 @@ surely, but silently.
 
 **Cause.** The dialog is not in the view tree, so it is never drawn.
 
-**Fix.** Add it as an overlay on top of the page: `ui.ZStack().Child(ui.ZTopLeft, page).Child(ui.ZCenter, dlg)`.
+**Fix.** Put it anywhere in the tree, for example after the page:
+`ui.VStack(page, dlg)`. Dialogs, drawers and snackbars are drawn over the
+whole window after everything else, wherever they sit, and take no room.
 See the dialog recipe.
 
 ### A `Navigator` shows a blank page

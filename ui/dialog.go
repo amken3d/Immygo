@@ -115,5 +115,8 @@ func (d *DialogView) Visible() bool { return d.dlg.Visible }
 
 func (d *DialogView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	d.th = th
+	if overlay(func(gtx layout.Context) { d.dlg.Layout(gtx, th) }) {
+		return layout.Dimensions{}
+	}
 	return d.dlg.Layout(gtx, th)
 }

@@ -36,7 +36,7 @@ func frameStep(gtx layout.Context, th func() *theme.Theme, build func() View, sc
 	view := build()
 	endBuild()
 	if view != nil {
-		view.layout(gtx, t)
+		layoutRoot(gtx, t, view)
 	}
 
 	debugFlushFrame()
