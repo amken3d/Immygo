@@ -30,9 +30,10 @@ jobs:
       - run: go version
       - run: go build ./...
       - run: go vet ./...
-      # -coverpkg credits a package with every test that runs its code, so
-      # the ui tests count towards widget, layout and theme too.
-      - run: go test -coverpkg=./... -coverprofile=coverage.out ./...
+      # -race fails the run on any data race the tests reach. -coverpkg
+      # credits a package with every test that runs its code, so the ui
+      # tests count towards widget, layout and theme too.
+      - run: go test -race -coverpkg=./... -coverprofile=coverage.out ./...
       # Coverage goes to Codecov once, from the newest Go (codecov.yml says
       # what counts). Without the CODECOV_TOKEN secret the upload is skipped.
       - name: Upload coverage
