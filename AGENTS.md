@@ -38,6 +38,10 @@ GOOS=js GOARCH=wasm go build ./examples/...
 
 - After changing the `ui` package's exported API, run `go generate ./skills`;
   a test fails while `skills/immygo/reference/api.md` is stale.
+- `plugins/immygo` is the skill alone, as submitted to Claude's plugin
+  directory: `go generate ./skills` copies `skills/immygo` into it, and a
+  test fails while the copy differs. Keep that folder to Markdown, JSON
+  and images, with no MCP server, hook or command in its `plugin.json`.
 - Every Go block in `skills/immygo/**/*.md` is type-checked by a test. Mark a
   block that cannot compile on its own as `go no-compile` (at most three).
 
@@ -47,6 +51,7 @@ GOOS=js GOARCH=wasm go build ./examples/...
 2. Set `Version` in `immygo.go` to `X.Y.Z`.
 3. Set the same version in `.claude-plugin/plugin.json` (`version` and the
    MCP server's `cmd/immygo@vX.Y.Z`), in `.claude-plugin/marketplace.json`,
+   in `plugins/immygo/.claude-plugin/plugin.json`,
    in the `.mcp.json` example in `docs/ai.md` and in `server.json`
    (`version` and the image tag). Tests fail until the CHANGELOG,
    `immygo.Version`, the manifests, `docs/ai.md` and `server.json` agree.

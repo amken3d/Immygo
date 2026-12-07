@@ -2,6 +2,15 @@
 
 All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
+## Unreleased
+
+### Added
+
+- `plugins/immygo`: the ImmyGo skill as a plugin on its own, Markdown
+  only, for Claude's plugin directory. `go generate ./skills` keeps it
+  the same as `skills/immygo`. The plugin at the repository root, with
+  the MCP server, is unchanged.
+
 ## v0.2.0 (2026-12-07)
 
 ### Behaviour changes

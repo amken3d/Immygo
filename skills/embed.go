@@ -13,6 +13,7 @@ import (
 
 //go:generate go run ../internal/apiindex/cmd/apiindex -import github.com/amken3d/immygo/ui -o immygo/reference/api.md ../ui
 //go:generate go run ../internal/apiindex/cmd/apiindex -import github.com/amken3d/immygo/ui/uitest -o immygo/reference/uitest.md ../ui/uitest
+//go:generate go run ../internal/copydir immygo ../plugins/immygo/skills/immygo
 
 // FS holds immygo/ (the skill) and templates/.
 //
