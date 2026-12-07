@@ -118,7 +118,7 @@ func TestRightClickOpensContextMenu(t *testing.T) {
 }
 
 func TestHoverShowsTooltip(t *testing.T) {
-	tip := ui.Tooltip("tip", ui.Text("hover")) // keeps hover state: made once
+	tip := ui.Tooltip("tip", ui.Text("hover"))
 	// The tip is drawn above its view: leave room for it in the window.
 	app := New(t, func() ui.View { return ui.VStack(ui.FixedSpacer(0, 50), tip) })
 	app.Hover("hover")
@@ -133,7 +133,7 @@ func TestScroll(t *testing.T) {
 	for i := range rows {
 		rows[i] = ui.Text(fmt.Sprintf("Row %d", i))
 	}
-	list := ui.ScrollList(rows...).Height(100) // keeps its position: made once
+	list := ui.ScrollList(rows...).Height(100)
 	app := New(t, func() ui.View { return list })
 	if app.Has("Row 40") {
 		t.Fatal("Row 40 is on screen before scrolling")

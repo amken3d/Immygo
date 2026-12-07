@@ -31,6 +31,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   code anyway. *Migration:* to have a model write a new app, use
   `immygo new myapp --ai "..."`, which works as before; in Go code, use
   `ai.GenerateCode`.
+- **Buttons with the same label are separate buttons.** `ui.Button` kept
+  one widget per label, so in a list of rows each with a "Delete" button,
+  every button ran the last row's handler. A button now keeps its state
+  per place in the code, and per repetition when made in a loop, as
+  `OnTap` does. *Migration:* none unless code relied on two buttons with
+  one label sharing a handler; give each its own `OnClick`.
 - **The `mcp` AI provider no longer calls `immygo_generate_code` by
   default.** With no `--mcp-tool` (or `IMMYGO_MCP_TOOL`), it asks the
   server for its tools and calls the only one, or `immygo_generate_code`
@@ -91,6 +97,11 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 - `ai.ChatPanel` no longer has a data race between drawing and the reply
   arriving: it read whether a reply was pending without the lock the
   reply's goroutine writes it under.
+- `ui.Scroll`, `ui.ScrollH` and `ui.ScrollList` written inside the build
+  function now scroll, and `ui.Tooltip` and `ui.WithTooltip` show: they
+  made a new scroll position or hover state every frame, so only views
+  made once outside build worked (and `WithTooltip` never did). They keep
+  their state per place in the code, as `OnTap` does.
 - `ai.Engine.CompleteStream` no longer keeps a prompt that got no answer
   (an error, or an engine that was not loaded) in the history; `Complete`
   already dropped it. The prompt and its reply are added together when the

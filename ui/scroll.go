@@ -15,7 +15,20 @@ import (
 type scrollView struct {
 	child View
 	axis  layout.Axis
-	list  giowidget.List
+	list  giowidget.List // the position when there is no frame clock
+	site  uintptr        // where the view was made; keys its scroll position
+}
+
+// scrollState returns the list that keeps the scroll position of the view
+// made at site: kept across frames by call site, so a view made anew in
+// every build keeps its position. own is used when there is no frame clock.
+func scrollState(gtx layout.Context, site uintptr, own *giowidget.List, axis layout.Axis) *giowidget.List {
+	l := scrollStates.get(gtx, site)
+	if l == nil {
+		l = own
+	}
+	l.Axis = axis
+	return l
 }
 
 // Scroll creates a vertical scrollable container.
@@ -28,16 +41,12 @@ type scrollView struct {
 //	    ),
 //	)
 func Scroll(child View) *scrollView {
-	sv := &scrollView{child: child, axis: layout.Vertical}
-	sv.list.Axis = layout.Vertical
-	return sv
+	return &scrollView{child: child, axis: layout.Vertical, site: callSite(2)}
 }
 
 // ScrollH creates a horizontal scrollable container.
 func ScrollH(child View) *scrollView {
-	sv := &scrollView{child: child, axis: layout.Horizontal}
-	sv.list.Axis = layout.Horizontal
-	return sv
+	return &scrollView{child: child, axis: layout.Horizontal, site: callSite(2)}
 }
 
 // --- Modifier bridge ---
@@ -49,7 +58,7 @@ func (s *scrollView) Height(dp unit.Dp) *Styled        { return Style(s).Height(
 
 func (s *scrollView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	// Use a single-element list to get scrolling behavior.
-	return s.list.Layout(gtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {
+	return scrollState(gtx, s.site, &s.list, s.axis).Layout(gtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {
 		// Allow the child to use its natural size on the scroll axis.
 		if s.axis == layout.Vertical {
 			gtx.Constraints.Max.Y = 1e6 // effectively unlimited
@@ -91,15 +100,14 @@ func ScrollPersistent(list *giowidget.List, child View) ViewFunc {
 //
 //	ui.ScrollList(items...)
 func ScrollList(children ...View) *scrollListView {
-	sv := &scrollListView{children: children}
-	sv.list.Axis = layout.Vertical
-	return sv
+	return &scrollListView{children: children, site: callSite(2)}
 }
 
 type scrollListView struct {
 	children []View
 	spacing  unit.Dp
-	list     giowidget.List
+	list     giowidget.List // the position when there is no frame clock
+	site     uintptr        // where the view was made; keys its scroll position
 }
 
 // Spacing sets the gap between items.
@@ -117,7 +125,7 @@ func (s *scrollListView) Height(dp unit.Dp) *Styled        { return Style(s).Hei
 
 func (s *scrollListView) layout(gtx layout.Context, th *theme.Theme) layout.Dimensions {
 	space := gtx.Dp(s.spacing)
-	return s.list.Layout(gtx, len(s.children), func(gtx layout.Context, index int) layout.Dimensions {
+	return scrollState(gtx, s.site, &s.list, layout.Vertical).Layout(gtx, len(s.children), func(gtx layout.Context, index int) layout.Dimensions {
 		dims := s.children[index].layout(gtx, th)
 		if space > 0 && index < len(s.children)-1 {
 			dims.Size.Y += space

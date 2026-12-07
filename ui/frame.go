@@ -64,10 +64,10 @@ func resetFrameState() {
 	posted.mu.Lock()
 	posted.fns = nil
 	posted.mu.Unlock()
-	tapStates.lastFrame = tapFrame{}
-	tapStates.frame = 0
-	tapStates.counts = nil
-	tapStates.entries = nil
+	tapStates.reset()
+	scrollStates.reset()
+	tooltipStates.reset()
+	buttonStates.reset()
 	resetDebugChecks()
 	testSched = new(frameScheduler)
 }

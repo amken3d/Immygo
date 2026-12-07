@@ -10,17 +10,10 @@ import (
 	"fmt"
 	"time"
 
-	"gioui.org/layout"
-	giowidget "gioui.org/widget"
-
 	"github.com/amken3d/immygo/theme"
 	"github.com/amken3d/immygo/ui"
 	"github.com/amken3d/immygo/widget"
 )
-
-// scrollList persists scroll position across frames. ui.Scroll() constructs
-// a fresh widget.List each call, which would reset position every frame.
-var scrollList = giowidget.List{List: layout.List{Axis: layout.Vertical}}
 
 // Title is the showcase window's title.
 const Title = "ImmyGo Showcase"
@@ -300,7 +293,7 @@ func New() (build func() ui.View, themeRef *ui.ThemeRefValue) {
 					// otherwise the column shrinks below the window when a tab
 					// has short content and ZCenter centers it vertically,
 					// pushing the appbar into the middle of the screen.
-					ui.Flex(1, ui.ScrollPersistent(&scrollList,
+					ui.Flex(1, ui.Scroll(
 						pageContent(currentTab, sliderVal, volume, radio, agreed,
 							notifications, name, email, password, role,
 							listOptions, listDisabled, listView, dlg, ctxMenu,

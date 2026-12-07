@@ -162,10 +162,7 @@ time and a test may create only one; a subtest cannot create one while its
 parent has one. Call `t.Parallel()` before `uitest.New`, not after, and do
 not call `ui.CheckView` in a test that has an App: either would wait for a
 lock that is never released (after 10 s a message on stderr says so). Tests that use `uitest` (or
-`ui.CheckView`) wait for each other, even with `t.Parallel()`. Build views
-other than stateful widgets inside the build function: a `ui.Button` is
-shared by every button with the same label, so one made outside build in
-two parallel tests is shared between them.
+`ui.CheckView`) wait for each other, even with `t.Parallel()`.
 
 ## What it does not check
 

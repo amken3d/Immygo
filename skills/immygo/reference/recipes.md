@@ -194,7 +194,7 @@ func main() {
 
 Make the dialog once and put it in the tree as a `ZStack` overlay; `Show`
 opens it. Per-row actions use `OnTap`, which keeps separate state for each
-row (buttons with the same label would share one handler).
+row, as buttons do.
 
 ```go
 package main

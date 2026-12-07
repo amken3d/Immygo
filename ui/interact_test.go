@@ -382,3 +382,93 @@ func TestInteractCloseFromCode(t *testing.T) {
 		}
 	})
 }
+
+// Scroll containers and tooltips are usually written inline in the build
+// function, which makes a new view every frame; they must still keep their
+// scroll position and hover state.
+func TestInteractScrollBuiltInBuild(t *testing.T) {
+	// Buttons, not text: uitest measures text by the space it was given,
+	// which in a Scroll runs to the end of the content.
+	rows := func() []ui.View {
+		out := make([]ui.View, 50)
+		for i := range out {
+			out[i] = ui.Button(fmt.Sprintf("Row %d", i))
+		}
+		return out
+	}
+	cases := map[string]func() ui.View{
+		"Scroll":     func() ui.View { return ui.Scroll(ui.VStack(rows()...)).Height(100) },
+		"ScrollList": func() ui.View { return ui.ScrollList(rows()...).Height(100) },
+	}
+	for name, build := range cases {
+		t.Run(name, func(t *testing.T) {
+			app := uitest.New(t, build)
+			app.Scroll("Row 0", 0, 600)
+			later := false
+			for i := 10; i < 50 && !later; i++ {
+				later = app.Has(fmt.Sprintf("Row %d", i))
+			}
+			if app.Has("Row 0") || !later {
+				t.Errorf("did not scroll: Row 0 on screen %v, a row past 10 %v", app.Has("Row 0"), later)
+			}
+		})
+	}
+}
+
+// Two lists made at the same place in the code (here, one helper) keep
+// separate positions.
+func TestInteractScrollListsFromOneHelper(t *testing.T) {
+	list := func(prefix string) ui.View {
+		rows := make([]ui.View, 50)
+		for i := range rows {
+			rows[i] = ui.Text(fmt.Sprintf("%s %d", prefix, i))
+		}
+		return ui.ScrollList(rows...).Height(100).Width(100)
+	}
+	app := uitest.New(t, func() ui.View { return ui.HStack(list("A"), list("B")) })
+	app.Scroll("A 0", 0, 600)
+	if !app.Has("A 40") || !app.Has("B 0") {
+		t.Errorf("scrolling A moved the wrong list")
+	}
+}
+
+func TestInteractTooltipBuiltInBuild(t *testing.T) {
+	cases := map[string]func() ui.View{
+		"Tooltip":     func() ui.View { return ui.Tooltip("tip", ui.Text("hover")) },
+		"WithTooltip": func() ui.View { return ui.WithTooltip("tip", ui.Text("hover")) },
+	}
+	for name, tip := range cases {
+		t.Run(name, func(t *testing.T) {
+			// The tip is drawn above its view: leave room for it in the window.
+			app := uitest.New(t, func() ui.View { return ui.VStack(ui.FixedSpacer(0, 50), tip()) })
+			app.Hover("hover")
+			app.Advance(time.Second)
+			if !app.Has("tip") {
+				t.Errorf("no tooltip after hovering")
+			}
+		})
+	}
+}
+
+// Buttons with the same label are separate buttons: each "Delete" in a
+// list runs its own row's handler.
+func TestInteractButtonsWithOneLabel(t *testing.T) {
+	deleted := -1
+	app := uitest.New(t, func() ui.View {
+		var rows []ui.View
+		for i := range 3 {
+			rows = append(rows, ui.HStack(ui.Text(fmt.Sprintf("file %d", i)),
+				ui.Button("Delete").OnClick(func() { deleted = i })))
+		}
+		return ui.VStack(rows...)
+	})
+	buttons := app.FindAll("Delete")
+	if len(buttons) != 3 {
+		t.Fatalf("%d Delete buttons on screen, want 3", len(buttons))
+	}
+	b := buttons[1].Bounds
+	app.ClickAt(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2)
+	if deleted != 1 {
+		t.Errorf("the second Delete button deleted row %d, want 1", deleted)
+	}
+}

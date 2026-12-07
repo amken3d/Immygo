@@ -161,23 +161,6 @@ ui.Run("Mixer", func() ui.View {
 build. Two are not reported: `ui.Navigator` and `ui.Confirm` reset just as
 surely, but silently.
 
-### Every "Delete" button in a list runs the last row's handler
-
-**Cause.** `ui.Button` keeps its click state per label, so buttons with the
-same label are one button: the handler set last wins.
-
-**Fix.** Give each button its own label, or use `OnTap`, which keeps
-separate state for each call and each repetition in a loop:
-
-```go
-names := []string{"a.txt", "b.txt"}
-var rows []ui.View
-for _, n := range names {
-	rows = append(rows, ui.HStack(ui.Text(n), ui.Spacer(),
-		ui.Icon(ui.IconDelete).OnTap(func() { fmt.Println("delete", n) })))
-}
-```
-
 ### `Show()` on a dialog does nothing
 
 **Cause.** The dialog is not in the view tree, so it is never drawn.
@@ -226,22 +209,12 @@ function, which also makes the test itself unreliable.
 **Fix.** Make it once, before `uitest.New`, as in the app. To accept the
 warning instead, pass `uitest.AllowWarnings()`.
 
-### A `ScrollList` will not scroll, or a `Tooltip` never shows, in a test
-
-**Cause.** Both keep their state (scroll position, hover) in the view, and
-one made inside the build function starts fresh every frame. In the app
-too, but no warning says so.
-
-**Fix.** Make them once, outside build, like stateful widgets.
-
 ### Parallel uitest tests run one at a time
 
 **Cause.** `ui` keeps its frame state in package variables, so `uitest` and
 `ui.CheckView` run one app at a time; a test may create only one `App`.
 
-**Fix.** Nothing to fix: they wait for each other. Build `ui.Button`s
-inside the build function, since every button with the same label is one
-button.
+**Fix.** Nothing to fix: they wait for each other.
 
 ### A uitest test hangs, or prints "waiting for ui's frame lock"
 
