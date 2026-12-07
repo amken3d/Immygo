@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -89,27 +90,6 @@ func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 		borderColor = th.Palette.Primary
 	}
 
-	// Background
-	fillRect(gtx, th.Palette.Surface, fieldSize, gtx.Dp(6))
-	strokeRect(gtx, borderColor, fieldSize, gtx.Dp(6), 1)
-
-	// Text
-	displayText := dp.Placeholder
-	textColor := theme.WithAlpha(th.Palette.OnSurface, 128)
-	if !dp.Value.IsZero() {
-		displayText = dp.Value.Format("Jan 2, 2006")
-		textColor = th.Palette.OnSurface
-	}
-
-	textOff := op.Offset(image.Pt(gtx.Dp(12), (fieldH-gtx.Dp(14))/2)).Push(gtx.Ops)
-	NewLabel(displayText).WithColor(textColor).Layout(gtx, th)
-	textOff.Pop()
-
-	// Calendar icon
-	iconOff := op.Offset(image.Pt(fieldW-gtx.Dp(28), (fieldH-gtx.Dp(16))/2)).Push(gtx.Ops)
-	NewIcon(IconFile).WithSize(16).WithColor(th.Palette.OnSurface).Layout(gtx, th)
-	iconOff.Pop()
-
 	// Click to toggle
 	if dp.headerClick.Clicked(gtx) {
 		gtx.Execute(op.InvalidateCmd{})
@@ -123,7 +103,30 @@ func (dp *DatePicker) Layout(gtx layout.Context, th *theme.Theme) layout.Dimensi
 	}
 
 	clickArea := clip.Rect(image.Rectangle{Max: fieldSize}).Push(gtx.Ops)
+	// The field is drawn inside its clickable, so its text names the
+	// control in the semantic tree.
 	dp.headerClick.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, false, false)
+		// Background
+		fillRect(gtx, th.Palette.Surface, fieldSize, gtx.Dp(6))
+		strokeRect(gtx, borderColor, fieldSize, gtx.Dp(6), 1)
+
+		// Text
+		displayText := dp.Placeholder
+		textColor := theme.WithAlpha(th.Palette.OnSurface, 128)
+		if !dp.Value.IsZero() {
+			displayText = dp.Value.Format("Jan 2, 2006")
+			textColor = th.Palette.OnSurface
+		}
+
+		textOff := op.Offset(image.Pt(gtx.Dp(12), (fieldH-gtx.Dp(14))/2)).Push(gtx.Ops)
+		NewLabel(displayText).WithColor(textColor).Layout(gtx, th)
+		textOff.Pop()
+
+		// Calendar icon
+		iconOff := op.Offset(image.Pt(fieldW-gtx.Dp(28), (fieldH-gtx.Dp(16))/2)).Push(gtx.Ops)
+		NewIcon(IconFile).WithSize(16).WithColor(th.Palette.OnSurface).Layout(gtx, th)
+		iconOff.Pop()
 		return layout.Dimensions{Size: fieldSize}
 	})
 	clickArea.Pop()
@@ -188,6 +191,8 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 	NewIcon(IconChevronLeft).WithSize(16).WithColor(th.Palette.OnSurface).Layout(gtx, th)
 	prevClickArea := clip.Rect(image.Rectangle{Max: prevSize}).Push(gtx.Ops)
 	dp.prevBtn.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, false, false)
+		semantic.LabelOp("Previous month").Add(gtx.Ops)
 		return layout.Dimensions{Size: prevSize}
 	})
 	prevClickArea.Pop()
@@ -203,6 +208,8 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 	NewIcon(IconChevronRight).WithSize(16).WithColor(th.Palette.OnSurface).Layout(gtx, th)
 	nextClickArea := clip.Rect(image.Rectangle{Max: nextSize}).Push(gtx.Ops)
 	dp.nextBtn.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		describe(gtx, semantic.Button, false, false)
+		semantic.LabelOp("Next month").Add(gtx.Ops)
 		return layout.Dimensions{Size: nextSize}
 	})
 	nextClickArea.Pop()
@@ -279,10 +286,6 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 				dayColor = th.Palette.Primary
 			}
 
-			numOff := op.Offset(image.Pt((cellW-gtx.Dp(14))/2, (cellSize-gtx.Dp(14))/2)).Push(gtx.Ops)
-			NewLabel(dayStr).WithColor(dayColor).Layout(gtx, th)
-			numOff.Pop()
-
 			// Click
 			if dp.dayClicks[dayIdx].Clicked(gtx) {
 				gtx.Execute(op.InvalidateCmd{})
@@ -296,6 +299,10 @@ func (dp *DatePicker) layoutCalendar(gtx layout.Context, th *theme.Theme, yOffse
 
 			dayClickArea := clip.Rect(image.Rectangle{Max: dayCellSize}).Push(gtx.Ops)
 			dp.dayClicks[dayIdx].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				describe(gtx, semantic.Button, isSelected, false)
+				numOff := op.Offset(image.Pt((cellW-gtx.Dp(14))/2, (cellSize-gtx.Dp(14))/2)).Push(gtx.Ops)
+				NewLabel(dayStr).WithColor(dayColor).Layout(gtx, th)
+				numOff.Pop()
 				return layout.Dimensions{Size: dayCellSize}
 			})
 			dayClickArea.Pop()

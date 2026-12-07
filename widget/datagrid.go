@@ -251,19 +251,23 @@ func (dg *DataGrid) Layout(gtx layout.Context, th *theme.Theme) layout.Dimension
 				}
 			}
 
-			// Header text
-			textOff := op.Offset(image.Pt(gtx.Dp(8), (headerH-gtx.Dp(14))/2)).Push(gtx.Ops)
-			lbl := NewLabel(headerText).WithStyle(LabelTitle)
-			lbl.Layout(gtx, th)
-			textOff.Pop()
-
-			// Clickable area
+			// Header text; a sortable column's is drawn inside its
+			// clickable, so it names the control in the semantic tree.
+			drawHeader := func(gtx layout.Context) {
+				textOff := op.Offset(image.Pt(gtx.Dp(8), (headerH-gtx.Dp(14))/2)).Push(gtx.Ops)
+				NewLabel(headerText).WithStyle(LabelTitle).Layout(gtx, th)
+				textOff.Pop()
+			}
 			if col.Sortable {
 				clickArea := clip.Rect(image.Rectangle{Max: cellSize}).Push(gtx.Ops)
 				dg.headerClicks[i].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					describe(gtx, semantic.Button, false, false)
+					drawHeader(gtx)
 					return layout.Dimensions{Size: cellSize}
 				})
 				clickArea.Pop()
+			} else {
+				drawHeader(gtx)
 			}
 
 			// Column separator
