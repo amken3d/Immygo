@@ -29,7 +29,7 @@ mkdir -p "$out"
 # window_of PID CLASS: the id of the app's mapped X11 window. GPUI sets
 # _NET_WM_PID but no class; Gio sets the class (the binary's name) but no
 # pid; the others set one or both. Only windows at least 600 px wide are checked, to keep this quick.
-FRAMEWORKS="${FRAMEWORKS:-immygo gpui slint tauri electron}"
+FRAMEWORKS="${FRAMEWORKS:-immygo gio fyne gpui slint tauri electron}"
 
 window_of() {
 	local pid=$1 class=$2 id

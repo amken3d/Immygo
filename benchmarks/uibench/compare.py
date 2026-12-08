@@ -11,8 +11,9 @@ import statistics
 import sys
 
 # Column order; only frameworks with result files are shown.
-FRAMEWORKS = ("immygo", "gpui", "slint", "tauri", "electron")
-NAMES = {"immygo": "ImmyGo", "gpui": "GPUI", "slint": "Slint", "tauri": "Tauri", "electron": "Electron"}
+FRAMEWORKS = ("immygo", "gio", "fyne", "gpui", "slint", "tauri", "electron")
+NAMES = {"immygo": "ImmyGo", "gio": "Gio", "fyne": "Fyne", "gpui": "GPUI", "slint": "Slint", "tauri": "Tauri", "electron": "Electron"}
+GO_APPS = ("immygo", "gio", "fyne")
 PHASE_ROWS = [
     ("Frames per second", lambda p: p["fps"], "{:.1f}", "higher"),
     ("Frame interval p50 (ms)", lambda p: p["interval_ms"]["p50"], "{:.2f}", "lower"),
@@ -140,11 +141,13 @@ def main():
             out.append(row(label, values, fmt, verdict))
         out.append("")
 
-    gr = [r.get("go_runtime") for r in runs.get("immygo", []) if r.get("go_runtime")]
-    if gr:
-        out += ["## Go runtime (ImmyGo only)", "", "| Metric | Median |", "|---|---:|"]
+    go_fws = [fw for fw in fws if fw in GO_APPS and any(r.get("go_runtime") for r in runs[fw])]
+    if go_fws:
+        out += ["## Go runtime (the Go apps)", "", "| Metric | " + " | ".join(NAMES[fw] for fw in go_fws) + " |",
+                "|---|" + "---:|" * len(go_fws)]
         for key in ("num_gc", "gc_pause_total_ms", "heap_alloc_mb", "total_alloc_mb"):
-            out.append(f"| {key} | {med([g[key] for g in gr]):.1f} |")
+            cells = [med([r["go_runtime"][key] for r in runs[fw] if r.get("go_runtime")]) for fw in go_fws]
+            out.append(f"| {key} | " + " | ".join(cell(v, "{:.1f}") for v in cells) + " |")
         out.append("")
     print("\n".join(out))
 
