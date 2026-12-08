@@ -4,6 +4,15 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ## Unreleased
 
+### Changed
+
+- The README's opening no longer calls ImmyGo "an alternative to Electron
+  and Tauri". It says what ImmyGo is, a high-level UI library for Go built
+  on Gio, for native desktop apps where you'd otherwise reach for Electron
+  or Tauri; that it can't wrap an existing web app; and that the
+  WebAssembly build draws to a canvas and is not a web page. The plugin,
+  MCP Registry and Context7 descriptions say the same.
+
 ### Added
 
 - `plugins/immygo`: the ImmyGo skill as a plugin on its own, Markdown

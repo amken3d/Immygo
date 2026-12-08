@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "ImmyGo",
-  "description": "A lightweight alternative to Electron and Tauri: GPU-rendered desktop apps in one small native binary with no browser inside, and the same app on the web as WebAssembly. Written in Go, with a declarative UI API built on Gio.",
+  "description": "A high-level UI library for Go, built on Gio: native desktop apps with no browser inside, where you'd otherwise reach for Electron or Tauri. A declarative API, a widget set and themes, GPU rendering, one small native binary. The same program also runs in a browser tab as WebAssembly, drawn to a canvas.",
   "folders": ["docs", "skills/immygo"],
   "rules": [
     "Write UI with the declarative ui package; drop to Gio only inside a ui.ViewFunc when nothing in ui fits.",

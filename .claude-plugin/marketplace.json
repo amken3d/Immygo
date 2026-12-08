@@ -3,12 +3,12 @@
   "owner": {
     "name": "Amken USA"
   },
-  "description": "ImmyGo, a lightweight alternative to Electron and Tauri: its Claude Code plugin",
+  "description": "ImmyGo, a high-level UI library for Go built on Gio: its Claude Code plugin",
   "plugins": [
     {
       "name": "immygo",
       "source": "./",
-      "description": "Build desktop and web apps with ImmyGo, a lightweight alternative to Electron and Tauri written in Go: the ImmyGo skill and the immygo MCP server.",
+      "description": "Build desktop apps with ImmyGo, a high-level UI library for Go built on Gio: the ImmyGo skill and the immygo MCP server.",
       "version": "0.2.0"
     }
   ]

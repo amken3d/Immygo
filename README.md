@@ -11,9 +11,11 @@
 [![test](https://github.com/amken3d/immygo/actions/workflows/test.yml/badge.svg)](https://github.com/amken3d/immygo/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/amken3d/immygo/graph/badge.svg)](https://codecov.io/gh/amken3d/immygo)
 
-**A lightweight alternative to Electron and Tauri: GPU-rendered desktop apps in one small native binary with no browser inside, and the same app on the web as WebAssembly. Written in Go.**
+**Native desktop apps with no browser inside: GPU-rendered, in one small binary, where you'd otherwise reach for Electron or Tauri. Written in Go, built on Gio.**
 
-ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes.
+ImmyGo is a high-level UI library for Go, built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes. It adds to Gio a declarative API, a widget set, themes, redraw on demand and view tests that run in `go test`, and you can drop to Gio anywhere.
+
+It is not a web-view shell: it can't wrap an existing web app, and if you want HTML, CSS and npm, Electron, Tauri or Wails are the right tools. The WebAssembly build draws to a canvas: good for demos, not a web page.
 
 <p align="center">
   <img src="assets/hero.gif" alt="The ImmyGo showcase: dragging a slider, flipping a toggle, filling in a form, opening the data grid, then switching from Fluent Light to Fluent Dark and Catppuccin Mocha" width="900">
@@ -30,7 +32,7 @@ ImmyGo is a high-level UI framework built on [Gio](https://gioui.org). You descr
 - **GPU rendering.** Every shape, shadow and glyph is drawn on the GPU through Gio (Vulkan, Metal, Direct3D, OpenGL ES, WebGL). A 100,000-row grid, 1,200 live cells and eight streaming charts each hold 60 fps.
 - **Idle means idle.** A frame is drawn only when state changes. A window with nothing happening uses about 0.2% of one CPU core.
 - **Tested without a window.** `ui.CheckView` lays a view out inside `go test` and returns the warnings `IMMYGO_DEBUG` would print: a stateful widget recreated every frame, or a `State` changed on every frame. `ui.Layout` gives sizes to check. No display or GPU is needed, so the tests run in CI and in a coding agent's sandbox. See [Testing](docs/testing.md).
-- **Small and self-contained.** One native binary of about 13 MB, no runtime to install, first frame in under 100 ms. Runs on Linux, macOS, Windows and in the browser (WebAssembly).
+- **Small and self-contained.** One native binary of about 13 MB, no runtime to install, first frame in under 100 ms. Runs on Linux, macOS and Windows. The same program also compiles to WebAssembly and runs in a browser tab, drawn to a canvas: good for demos and internal tools, but it is not a web page.
 
 Build times were measured on a 4-core cloud VM; the other figures come from the [benchmark](docs/performance.md) below.
 
@@ -117,6 +119,8 @@ the CLI installed, point it at the binary instead:
 The guide is also on the web for agents that read URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
 
 ## ImmyGo, GPUI, Slint, Tauri and Electron
+
+Other Go toolkits are being added to this table.
 
 We wrote the same four-scene app in ImmyGo and in four other frameworks: [GPUI](https://www.gpui.rs) (Rust, behind the Zed editor), [Slint](https://slint.dev) (Rust and the .slint language), [Tauri](https://tauri.app) (Rust with the system's web view) and [Electron](https://www.electronjs.org) (JavaScript with a bundled Chromium). Then we ran them all on one machine with the same script.
 

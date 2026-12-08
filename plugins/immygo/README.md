@@ -1,9 +1,9 @@
 # ImmyGo skill for Claude Code
 
-[ImmyGo](https://immygo.app) is a lightweight alternative to Electron and
-Tauri: GPU-rendered desktop apps in one small native binary with no browser
-inside, and the same app on the web as WebAssembly. It is written in Go, with
-a declarative UI API built on [Gio](https://gioui.org).
+[ImmyGo](https://immygo.app) is a high-level UI library for Go, built on
+[Gio](https://gioui.org): a declarative API, a widget set and themes, drawn
+on the GPU, in one small native binary with no browser inside. The same
+program also runs in a browser tab as WebAssembly, drawn to a canvas.
 
 This plugin is the ImmyGo skill. It teaches Claude the `ui` package's API,
 the patterns ImmyGo apps use, the mistakes that compile but break an app,
