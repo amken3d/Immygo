@@ -1,4 +1,4 @@
-# uibench: ImmyGo vs Gio, Fyne, GPUI, Slint, Tauri and Electron
+# uibench: ImmyGo vs Gio, Fyne, go-gui, Shirei, GPUI, Slint, Tauri and Electron
 
 The same four-scene app written for each framework, with the same built-in
 telemetry, so the frameworks can be compared on your own hardware.
@@ -8,6 +8,8 @@ telemetry, so the frameworks can be compared on your own hardware.
 | ImmyGo | `immygo-app/` | this checkout of ImmyGo (Gio v0.10.3) |
 | Gio | `gio-app/` | Gio v0.10.3, the version ImmyGo builds on |
 | Fyne | `fyne-app/` | Fyne v2.8.4 (GLFW, OpenGL) |
+| go-gui | `gogui-app/` | go-gui v0.101.0 (OpenGL through EGL) |
+| Shirei | `shirei-app/` | Shirei v0.10.0 (`go.hasen.dev/shirei`) |
 | GPUI | `gpui-app/` | `zed-industries/zed@bbe8099` (main on 2026-12-04) |
 | Slint | `slint-app/` | Slint 1.19 (winit, FemtoVG renderer) |
 | Tauri | `tauri-app/` + `web-app/` | Tauri 2 on the system's WebKitGTK 4.1 |
@@ -19,14 +21,15 @@ allows.
 
 ## Run
 
-    ./run.sh                 # build all seven, 3 runs each taking turns, prints results/report.md
+    ./run.sh                 # build all nine, 3 runs each taking turns, prints results/report.md
     RUNS=5 BENCH_SECS=20 ./run.sh
     FRAMEWORKS="immygo slint" ./run.sh    # a subset
     ./run.sh --skip-build    # reuse bin/
     BENCH_MANUAL=1 ./bin/uibench-immygo   # click the tabs yourself, no telemetry
 
 Needs Go 1.26+ (the Fyne app also needs the OpenGL and X11 headers:
-`libgl1-mesa-dev xorg-dev`), rustup (Zed pins Rust 1.100.0; the Rust apps'
+`libgl1-mesa-dev xorg-dev`; go-gui and Shirei build without cgo and load
+EGL, or Wayland's libraries, at run time), rustup (Zed pins Rust 1.100.0; the Rust apps'
 `rust-toolchain.toml` makes rustup fetch it), Node.js 22+ for Electron,
 WebKitGTK 4.1 and GTK 3 for Tauri (`libwebkit2gtk-4.1-dev
 libsoup-3.0-dev`), Python 3, `bc`, and the usual Linux GUI
@@ -61,12 +64,13 @@ Every app measures the same way and writes the same JSON (`results/<fw>-<n>.json
 - **Frame interval**: time between successive frames, taken where each
   framework starts one: ImmyGo's `build()`, the Gio app's `app.FrameEvent`,
   the tick of the Fyne app's `fyne.Animation` (Fyne ticks animations just
-  before it paints), GPUI's root `render()`, Slint's
+  before it paints), go-gui's view function, Shirei's `RegisterFrameStart`
+  hook, GPUI's root `render()`, Slint's
   rendering notifier before it renders, and `requestAnimationFrame` in the
   web front end. Mean, p50, p95, p99, max, and a count of frames slower
   than 1.5x the median.
 - **CPU per frame / CPU load**: CPU time (user + system, all threads) divided
-  by frames and by wall time. ImmyGo, Gio, Fyne, GPUI and Slint are one process and read
+  by frames and by wall time. The Go apps, GPUI and Slint are each one process and read
   `getrusage`. Tauri and Electron are several processes (the app, and
   WebKitGTK's web process or Chromium's GPU and renderer processes), so their
   hosts add up the CPU time of the app's whole process tree from `/proc`.
@@ -81,7 +85,7 @@ Every app measures the same way and writes the same JSON (`results/<fw>-<n>.json
 - **Size on disk** (the stripped binary; Electron's whole packaged app
   directory) and **build time** from `run.sh`. Tauri's size leaves out
   WebKitGTK, which it loads from the system.
-- The Go apps only (ImmyGo, Gio, Fyne): GC count, total GC pause, heap and
+- The Go apps only (ImmyGo, Gio, Fyne, go-gui, Shirei): GC count, total GC pause, heap and
   total allocation.
 
 ## Profiling the ImmyGo app
@@ -156,9 +160,39 @@ comparison; profiling adds CPU.
   Fyne's loop runs on a 60 Hz ticker, so it does not draw faster than
   60 fps even without vsync. The app holds Fyne's theme to its light
   variant, as the Slint app does.
+- **go-gui.** The app follows go-gui's examples: a view function that
+  returns a new tree every frame (go-gui is immediate mode), `Row` and
+  `Column` containers, `TabControl` with content only for the selected tab,
+  and `VirtualList` for the grid, scrolled with `Window.ScrollToIndex`.
+  Each chart is a `DrawCanvas` whose `Version` changes every frame, drawn
+  with one `dc.Polyline`, as in go-gui's draw_canvas example. An animated
+  scene asks for the next frame with `InvalidateLayout`, as go-gui's own
+  benchmark example does; the idle timer calls the same from its goroutine.
+  go-gui draws with OpenGL; if it finds only a software rasterizer it
+  switches to its own CPU renderer and says so on stderr.
+- **Shirei.** The app follows Shirei's tutorial and demos: an
+  immediate-mode frame function of `Container`s and `Attrs`, `TabStrip`
+  and `TabItem`, and `VirtualListViewExt` for the grid, scrolled by posting
+  `VirtualListView_ScrollToIndex` before the list is built each frame.
+  Shirei can run the frame function more than once a frame to settle
+  layout, so the frame is timed and the scene stepped in its
+  `RegisterFrameStart` hook, which runs once per frame. Shirei has no vector
+  drawing API (its surface is rounded rectangles, borders, images and
+  glyphs), so each chart is stroked into an image on the CPU with
+  `golang.org/x/image/vector`, which Shirei already depends on, and shown
+  with `ImageViewAt`; the other apps stroke on the GPU. Three things about
+  how Shirei runs on Linux show in the numbers:
+  - On X11 Shirei always renders in software; on Wayland it uses OpenGL ES
+    (`SHIREI_GPU=0` turns that off). Wayland is used whenever
+    `WAYLAND_DISPLAY` is set.
+  - Its X11 and Wayland loops look for frame requests every 16 ms, so it
+    draws at most about 62 frames per second.
+  - After any frame whose output changed it draws one more, so the idle
+    scene shows two frames a second, not one.
 - **Look.** ImmyGo uses its Fluent light theme and widgets (TabBar, Card,
   DataGrid). The others draw plain styled boxes in the same colours and
-  sizes; Fyne's table rows are taller, from its label padding. Fonts and exact pixel sizes differ slightly.
+  sizes; Fyne's table rows are taller, from its label padding; go-gui's
+  tab bar and Shirei's tab strip are each toolkit's own. Fonts and exact pixel sizes differ slightly.
 - `record.sh` records each app on its own (`FRAMEWORKS` picks which), as
   an MP4 with a poster, plus the ImmyGo and GPUI side-by-side for the
   README. The website shows these recordings.
