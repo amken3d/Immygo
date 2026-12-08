@@ -11,11 +11,11 @@
 [![test](https://github.com/amken3d/immygo/actions/workflows/test.yml/badge.svg)](https://github.com/amken3d/immygo/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/amken3d/immygo/graph/badge.svg)](https://codecov.io/gh/amken3d/immygo)
 
-ImmyGo is a high-level UI library for Go, built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes. An app ships as one small native binary with no browser inside.
+**Native desktop apps with no browser inside: GPU-rendered, in one small binary, where you'd otherwise reach for Electron or Tauri. Written in Go, built on Gio.**
 
-It adds to Gio a declarative API, a widget set, themes, redraw on demand and view tests that run in `go test`. You can drop to Gio anywhere.
+ImmyGo is a high-level UI library for Go, built on [Gio](https://gioui.org). You describe the screen as plain Go values; ImmyGo draws it on the GPU and redraws only when something changes. It adds to Gio a declarative API, a widget set, themes, redraw on demand and view tests that run in `go test`, and you can drop to Gio anywhere.
 
-**Where it fits.** ImmyGo is a native toolkit, in the same family as [Gio](https://gioui.org), [Fyne](https://fyne.io), [go-gui](https://go-gui.com) and [Shirei](https://github.com/hasenj/go-shirei). It is not a web-view shell like Electron, Tauri or Wails: it cannot wrap a web app, and if you want HTML, CSS and the npm ecosystem, those are the right tools. It is for people who would write the app in Go anyway and want a window without a browser behind it.
+It is not a web-view shell: it can't wrap an existing web app, and if you want HTML, CSS and npm, Electron, Tauri or Wails are the right tools. The WebAssembly build draws to a canvas: good for demos, not a web page.
 
 <p align="center">
   <img src="assets/hero.gif" alt="The ImmyGo showcase: dragging a slider, flipping a toggle, filling in a form, opening the data grid, then switching from Fluent Light to Fluent Dark and Catppuccin Mocha" width="900">
@@ -120,7 +120,7 @@ The guide is also on the web for agents that read URLs: https://immygo.app/llms.
 
 ## ImmyGo, GPUI, Slint, Tauri and Electron
 
-This table does not yet include the closest comparisons, other Go toolkits: Gio itself, Fyne, go-gui and Shirei. They are next.
+Other Go toolkits are being added to this table.
 
 We wrote the same four-scene app in ImmyGo and in four other frameworks: [GPUI](https://www.gpui.rs) (Rust, behind the Zed editor), [Slint](https://slint.dev) (Rust and the .slint language), [Tauri](https://tauri.app) (Rust with the system's web view) and [Electron](https://www.electronjs.org) (JavaScript with a bundled Chromium). Then we ran them all on one machine with the same script.
 

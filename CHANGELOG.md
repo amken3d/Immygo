@@ -6,13 +6,12 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 
 ### Changed
 
-- ImmyGo is now described as what it is: a high-level UI library for Go,
-  built on Gio. The README no longer opens by calling it an alternative to
-  Electron and Tauri, which read as "a way to package a web app"; it says
-  where ImmyGo fits (beside Gio, Fyne, go-gui and Shirei, not beside
-  web-view shells), and that the WebAssembly build draws to a canvas and
-  is not a web page. The plugin, MCP Registry and Context7 descriptions
-  say the same.
+- The README's opening no longer calls ImmyGo "an alternative to Electron
+  and Tauri". It says what ImmyGo is, a high-level UI library for Go built
+  on Gio, for native desktop apps where you'd otherwise reach for Electron
+  or Tauri; that it can't wrap an existing web app; and that the
+  WebAssembly build draws to a canvas and is not a web page. The plugin,
+  MCP Registry and Context7 descriptions say the same.
 
 ### Added
 

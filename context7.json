@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "ImmyGo",
-  "description": "A high-level UI library for Go, built on Gio: a declarative API, a widget set and themes, GPU rendering, and one small native binary with no browser inside. The same program also runs in a browser tab as WebAssembly, drawn to a canvas.",
+  "description": "A high-level UI library for Go, built on Gio: native desktop apps with no browser inside, where you'd otherwise reach for Electron or Tauri. A declarative API, a widget set and themes, GPU rendering, one small native binary. The same program also runs in a browser tab as WebAssembly, drawn to a canvas.",
   "folders": ["docs", "skills/immygo"],
   "rules": [
     "Write UI with the declarative ui package; drop to Gio only inside a ui.ViewFunc when nothing in ui fits.",
