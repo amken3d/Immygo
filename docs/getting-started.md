@@ -371,7 +371,9 @@ scripts/build-wasm-showcase.sh public/demo       # custom output directory
 cd website-wasm && python3 -m http.server 8000   # serve locally
 ```
 
-The output directory holds `index.html`, `showcase.wasm` and `wasm_exec.js`; put it on any static host. The bundle is about 20 MB raw and 5 MB gzipped. The local-LLM provider (Yzma) is left out of browser builds because it needs CGO; everything else, including the node canvas, works.
+The output directory holds `index.html`, `showcase.wasm` and `wasm_exec.js`; put it on any static host. The bundle is about 20 MB raw and 5 MB gzipped.
+
+What the browser build is, and is not: it is the same program, drawing every pixel itself into a canvas. It does not use HTML or CSS, so it is not a web page: search engines, find-in-page and browser extensions see a canvas, not content, and you cannot mix in HTML components. That makes it a good fit for a live demo, a playground or an internal tool, and a poor fit for a content site. The local-LLM provider (Yzma) is left out of browser builds because it needs CGO; everything else, including the node canvas, works.
 
 ## Next Steps
 

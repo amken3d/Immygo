@@ -2,7 +2,7 @@
   "name": "immygo",
   "displayName": "ImmyGo",
   "version": "0.2.0",
-  "description": "Build desktop and web apps with ImmyGo, a lightweight alternative to Electron and Tauri written in Go: the ImmyGo skill and the immygo MCP server.",
+  "description": "Build desktop apps with ImmyGo, a high-level UI library for Go built on Gio: the ImmyGo skill and the immygo MCP server.",
   "author": {
     "name": "Amken USA"
   },
