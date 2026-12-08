@@ -2,7 +2,9 @@ package immygo_test
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -134,5 +136,67 @@ func TestRegistryEntryMatchesRelease(t *testing.T) {
 	}
 	if label := `LABEL io.modelcontextprotocol.server.name="` + entry.Name + `"`; !strings.Contains(string(dockerfile), label) {
 		t.Errorf("Dockerfile lacks %s", label)
+	}
+}
+
+// plugins/immygo is the plugin submitted to Claude's plugin directory, which
+// takes only Markdown, JSON and images from an organization that is not
+// Verified, and no MCP server that runs on the user's computer. It is the
+// skill alone: the same files as skills/immygo (`go generate ./skills`
+// copies them) and a plugin.json for this release with no server, hook or
+// command.
+func TestDirectoryPluginIsTheSkill(t *testing.T) {
+	const dir = "plugins/immygo"
+	var plugin map[string]any
+	readJSON(t, dir+"/.claude-plugin/plugin.json", &plugin)
+	if plugin["name"] != "immygo" || plugin["version"] != immygo.Version {
+		t.Errorf("%s plugin.json: name %v version %v, want immygo %s", dir, plugin["name"], plugin["version"], immygo.Version)
+	}
+	for _, k := range []string{"mcpServers", "hooks", "commands", "agents", "lspServers", "displayName"} {
+		if _, ok := plugin[k]; ok {
+			t.Errorf("%s plugin.json has %q, which the directory refuses from an organization that is not Verified", dir, k)
+		}
+	}
+
+	skill := func(root string) map[string]string {
+		files := map[string]string{}
+		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			b, err := os.ReadFile(path)
+			rel, _ := filepath.Rel(root, path)
+			files[filepath.ToSlash(rel)] = string(b)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return files
+	}
+	want, got := skill("skills/immygo"), skill(dir+"/skills/immygo")
+	for name := range want {
+		if got[name] != want[name] {
+			t.Errorf("%s/skills/immygo/%s differs from skills/immygo/%s: run go generate ./skills", dir, name, name)
+		}
+	}
+	for name := range got {
+		if _, ok := want[name]; !ok {
+			t.Errorf("%s/skills/immygo/%s is not in skills/immygo: run go generate ./skills", dir, name)
+		}
+	}
+
+	allowed := map[string]bool{".md": true, ".json": true, ".png": true}
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if !allowed[filepath.Ext(path)] && d.Name() != "LICENSE" {
+			t.Errorf("%s: the directory takes only Markdown, JSON and images here", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

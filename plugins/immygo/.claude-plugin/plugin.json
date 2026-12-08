@@ -1,0 +1,12 @@
+{
+  "name": "immygo",
+  "version": "0.2.0",
+  "description": "The ImmyGo skill: build desktop and web apps with ImmyGo, a lightweight alternative to Electron and Tauri written in Go, with its API, patterns, pitfalls and go test checks.",
+  "author": {
+    "name": "Amken USA"
+  },
+  "homepage": "https://immygo.app",
+  "repository": "https://github.com/amken3d/immygo",
+  "license": "MIT",
+  "keywords": ["go", "gui", "gio", "immygo"]
+}
