@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 RUNS="${RUNS:-3}"
-FRAMEWORKS="${FRAMEWORKS:-immygo gio fyne gpui electron tauri slint}"
+FRAMEWORKS="${FRAMEWORKS:-immygo gio fyne gogui shirei gpui electron tauri slint}"
 export BENCH_SECS="${BENCH_SECS:-12}"
 export BENCH_WARMUP="${BENCH_WARMUP:-2}"
 mkdir -p bin results
@@ -32,6 +32,8 @@ build_go() { # framework: builds <framework>-app
 build_immygo() { build_go immygo; }
 build_gio() { build_go gio; }
 build_fyne() { build_go fyne; }
+build_gogui() { build_go gogui; }
+build_shirei() { build_go shirei; }
 build_cargo() { # dir binary
   (cd "$1" && cargo build --release && cp "target/release/$2" "../bin/$2" && strip "../bin/$2") >&2
   stat -c %s "bin/$2"

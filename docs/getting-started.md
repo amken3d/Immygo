@@ -381,4 +381,4 @@ What the browser build is, and is not: it is the same program, drawing every pix
 - [Layouts Guide](layouts.md) — Composition patterns for both API levels
 - [Theming Guide](theming.md) — Customizing colors, typography, runtime theme switching
 - [AI Integration](ai.md) — AI capabilities, MCP server, dev tools, prototyping, and debugging
-- [Performance](performance.md) — How ImmyGo renders, the comparison with GPUI, Slint, Tauri and Electron, and how to keep an app fast
+- [Performance](performance.md) — How ImmyGo renders, the comparison with other Go, Rust and web toolkits, and how to keep an app fast

@@ -11,9 +11,9 @@ import statistics
 import sys
 
 # Column order; only frameworks with result files are shown.
-FRAMEWORKS = ("immygo", "gio", "fyne", "gpui", "slint", "tauri", "electron")
-NAMES = {"immygo": "ImmyGo", "gio": "Gio", "fyne": "Fyne", "gpui": "GPUI", "slint": "Slint", "tauri": "Tauri", "electron": "Electron"}
-GO_APPS = ("immygo", "gio", "fyne")
+FRAMEWORKS = ("immygo", "gio", "fyne", "gogui", "shirei", "gpui", "slint", "tauri", "electron")
+NAMES = {"immygo": "ImmyGo", "gio": "Gio", "fyne": "Fyne", "gogui": "go-gui", "shirei": "Shirei", "gpui": "GPUI", "slint": "Slint", "tauri": "Tauri", "electron": "Electron"}
+GO_APPS = ("immygo", "gio", "fyne", "gogui", "shirei")
 PHASE_ROWS = [
     ("Frames per second", lambda p: p["fps"], "{:.1f}", "higher"),
     ("Frame interval p50 (ms)", lambda p: p["interval_ms"]["p50"], "{:.2f}", "lower"),

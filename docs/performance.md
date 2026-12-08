@@ -1,6 +1,6 @@
 # Performance
 
-How ImmyGo spends CPU, how it compares with GPUI, Slint, Tauri and Electron, and how to keep your own app fast.
+How ImmyGo spends CPU, how it compares with other Go, Rust and web toolkits, and how to keep your own app fast.
 
 ## How ImmyGo renders
 
@@ -8,9 +8,9 @@ How ImmyGo spends CPU, how it compares with GPUI, Slint, Tauri and Electron, and
 - **On demand.** `ui.Run` draws a frame only when something changes: input, a widget animation, `State.Set` / `State.Update`, a theme switch, or `ui.Invalidate()`. An idle window draws nothing.
 - **With reuse.** Shapes that do not change between frames (card surfaces, borders, shadows, icons) are recorded once and reused, so the GPU geometry for them is built once.
 
-## ImmyGo, GPUI, Slint, Tauri and Electron
+## How ImmyGo compares
 
-The same four-scene app was written with ImmyGo, with [GPUI](https://www.gpui.rs) and with [Slint](https://slint.dev), and as one plain HTML, CSS and JavaScript front end run in [Tauri](https://tauri.app) and [Electron](https://www.electronjs.org). Each uses its framework in the ordinary way, with identical built-in telemetry.
+The same four-scene app was written with ImmyGo and with eight other toolkits. Four are in Go: [Gio](https://gioui.org) used directly (the toolkit ImmyGo is built on), [Fyne](https://fyne.io), [go-gui](https://go-gui.com) and [Shirei](https://github.com/hasenj/go-shirei). The others are [GPUI](https://www.gpui.rs) and [Slint](https://slint.dev), plus one plain HTML, CSS and JavaScript front end run in [Tauri](https://tauri.app) and in [Electron](https://www.electronjs.org). Each uses its toolkit the way the toolkit's own docs and examples do, with identical built-in telemetry. The [uibench README](../benchmarks/uibench/README.md) says how each app is written and where they differ.
 
 | Scene | What it does |
 |---|---|
@@ -21,41 +21,64 @@ The same four-scene app was written with ImmyGo, with [GPUI](https://www.gpui.rs
 
 ### Results
 
-All five were run three times each on 2026-12-07. Medians are shown.
+All nine were run three times each on 2026-12-08. Medians are shown.
+
+| Metric | ImmyGo | Gio | Fyne | go-gui | Shirei |
+|---|---:|---:|---:|---:|---:|
+| Startup to first frame | 76 ms | 78 ms | 367 ms | 114 ms | 54 ms |
+| Memory while animating (PSS) | 129 MB | 135 MB | 160 MB | 124 MB | 98 MB |
+| Size on disk | 13.7 MB | 9.9 MB | 23.3 MB | 24.4 MB | 9.5 MB |
+| **dashboard:** CPU per frame | 3.78 ms | 8.37 ms | 56.8 ms (19.9 fps) | 1.75 ms | 14.1 ms |
+| **grid:** CPU per frame | 1.63 ms | 1.91 ms | 14.5 ms | 2.36 ms | 3.70 ms |
+| **churn:** CPU per frame | 9.53 ms | 14.1 ms | 12.8 ms | 11.3 ms | 5.69 ms |
+| **idle:** CPU load (one core) | 0.2% | 0.2% | 1.0% | 0.2% | 2.5% |
 
 | Metric | ImmyGo | GPUI | Slint | Tauri | Electron |
 |---|---:|---:|---:|---:|---:|
-| Startup to first frame | 145 ms | 230 ms | 524 ms | 1059 ms | 581 ms |
+| Startup to first frame | 76 ms | 134 ms | 138 ms | 800 ms | 215 ms |
 | Processes | 1 | 1 | 1 | 3 | 7 |
-| Memory while animating (PSS) | 129 MB | 90 MB | 91 MB | 236 MB | 304 MB |
+| Memory while animating (PSS) | 129 MB | 78 MB | 88 MB | 233 MB | 309 MB |
 | Size on disk | 13.7 MB | 27.6 MB | 22.5 MB | 7.1 MB + WebKitGTK | 274 MB |
-| **dashboard:** CPU per frame | 5.16 ms | 3.76 ms | 3.02 ms | 8.38 ms | 4.86 ms |
-| **grid:** CPU per frame | 2.19 ms | 1.77 ms | 1.92 ms | 7.98 ms | 3.69 ms |
-| **churn:** frames per second | 59.6 | 59.7 | 50.9 | 40.3 | 57.8 |
-| **churn:** CPU per frame | 14.4 ms | 8.1 ms | 17.8 ms | 27.1 ms | 19.7 ms |
-| **idle:** CPU load (one core) | 0.2% | 0.6% | 0.2% | 1.1% | 1.8% |
+| **dashboard:** CPU per frame | 3.78 ms | 2.35 ms | 2.23 ms | 5.39 ms | 3.07 ms |
+| **grid:** CPU per frame | 1.63 ms | 1.09 ms | 1.43 ms | 5.11 ms | 2.60 ms |
+| **churn:** CPU per frame | 9.53 ms | 4.24 ms | 9.56 ms | 15.3 ms | 11.6 ms |
+| **idle:** CPU load (one core) | 0.2% | 0.4% | 0.1% | 0.7% | 1.6% |
 
-The [unedited report](../benchmarks/uibench/reference-results/2026-12-07-i5-12600KF.md) has every metric, including frame-interval percentiles and slow frames for each scene.
+Every app held 60 fps in every animated scene, except Fyne in the dashboard (19.9 fps). Shirei ran at 62.5 fps, because it is not tied to the display's refresh. The [unedited report](../benchmarks/uibench/reference-results/2026-12-08-i5-12600KF.md) has every metric, including frame-interval percentiles and slow frames for each scene.
 
 ### Setup
 
-- Intel Core i5-12600KF, Linux 6.17, X11 session, 60 Hz display.
-- ImmyGo with Gio v0.10.3 and Go 1.26.2. GPUI from `zed-industries/zed@bbe8099` (Rust 1.100.0, as pinned by `gpui-app/rust-toolchain.toml`). Slint 1.19 (FemtoVG renderer), Tauri 2.13 on WebKitGTK 2.52, Electron 45.6.1.
+- Intel Core i5-12600KF, AMD Radeon RX 6600 (Mesa 25.3), Linux 6.17, X11 session, 60 Hz display.
+- Versions:
+  - ImmyGo, and Gio used directly, with Gio v0.10.3 and Go 1.26.2.
+  - Fyne v2.8.4, go-gui v0.101.0, Shirei v0.10.0.
+  - GPUI from `zed-industries/zed@bbe8099` (Rust 1.100.0, as pinned by `gpui-app/rust-toolchain.toml`).
+  - Slint 1.19 (FemtoVG renderer), Tauri 2.13 on WebKitGTK 2.52, Electron 45.6.1.
 - Each scene ran 12 seconds; the first 2 were not measured.
 - CPU is process CPU time from `getrusage` (all threads), divided by frames or by wall time. GPU time is not measured.
 - Tauri and Electron run several processes, and their CPU and memory are summed over all of them. Memory is PSS (proportional set size), which shares each shared page out among the processes that map it, so it adds up fairly; summed RSS would count shared libraries once per process.
 - The web front end draws charts on a `<canvas>`, virtualizes the grid itself and rewrites only the cells that change. A web framework would add work on top.
-- The benchmark is in [`benchmarks/uibench`](../benchmarks/uibench/): all five apps and the runner script. Run `./run.sh` there to reproduce the figures on your own hardware.
+- How the toolkits differ in this run:
+  - **Shirei** renders in software on X11 and uses OpenGL ES only on Wayland. It has no vector drawing, so the app strokes its charts into images on the CPU. After any frame whose output changed it draws one more, which is why its idle scene shows two frames a second.
+  - **go-gui** fell back to its CPU renderer on this machine until the app set `EGL_PLATFORM=x11`. It also builds a frame's view twice when the view asks for the next frame, so the app asks from a queued command instead.
+  - **Fyne** has no polyline. Each chart is 599 `canvas.Line` objects, all refreshed every frame, which is what holds its dashboard to 20 fps.
+- The benchmark is in [`benchmarks/uibench`](../benchmarks/uibench/): all nine apps and the runner script. Run `./run.sh` there to reproduce the figures on your own hardware.
 
 ### Reading the numbers
 
-- **Where ImmyGo is ahead:** startup, and idle cost, where it ties with Slint. Against Tauri and Electron it uses about half the memory and less CPU in every scene but one: Electron draws the eight charts with slightly less.
-- **Where GPUI and Slint are ahead:** memory, and CPU per animated frame, except in churn, where Slint used more CPU than ImmyGo and fell to 50.9 fps while ImmyGo kept 59.6. GPUI uses 1.2× to 1.8× less CPU per frame than ImmyGo: it batches drawing into far fewer GPU calls, where Gio issues one per shape and per text label. GPUI also uses subpixel text antialiasing, so its text looks crisper on standard-density displays; Gio's text is greyscale-antialiased.
-- **What it means in practice:** ImmyGo and GPUI stay within one frame per second of 60 in every scene on this machine. The per-frame gap matters most for screens that redraw hundreds of shapes every frame; for ordinary apps, which redraw on input, the idle and startup figures matter more.
+- **ImmyGo against Gio.** This shows what ImmyGo's layer costs. The same app written directly in Gio used more CPU per frame in all three animated scenes (2.2× in the dashboard, 1.5× in churn, 1.2× in the grid) and about the same memory. ImmyGo's `ui.Polyline` avoids Gio's general stroker, and ImmyGo caches shapes and text that a plain Gio app rebuilds every frame. Gio's binary is 3.8 MB smaller.
+- **Against the other Go toolkits.**
+  - go-gui drew the dashboard with the least CPU of all nine. ImmyGo used less in the grid and churn scenes, and both idle at 0.2%.
+  - Shirei started fastest, was the smallest on disk, and used the least churn CPU of the Go toolkits, while drawing in software. It used the least memory in the dashboard, but its memory grew to 167 MB in churn and 193 MB in idle, more than ImmyGo's 141 MB. Its charts cost CPU because they are drawn on it, and it idles at 2.5%, against 0.2% for ImmyGo.
+  - Fyne used more CPU than ImmyGo in every scene and started in 367 ms.
+- **Where GPUI and Slint are ahead:** memory, and CPU per animated frame, except in churn, where Slint and ImmyGo were level. GPUI used 1.5× to 2.2× less CPU per frame than ImmyGo: it batches drawing into far fewer GPU calls, where Gio issues one per shape and per text label. GPUI also uses subpixel text antialiasing, so its text looks crisper on standard-density displays; Gio's text is greyscale-antialiased.
+- **Against Tauri and Electron:** ImmyGo started fastest and used about half their memory. It used less CPU in every scene except the dashboard, where Electron used less.
+- **What it means in practice:** on this machine every toolkit but Fyne kept 60 fps in every scene. The per-frame gap matters most for screens that redraw hundreds of shapes every frame; for ordinary apps, which redraw on input, the idle and startup figures matter more.
+- **Compare figures only within one run.** The same apps measured on 2026-12-07 ([report](../benchmarks/uibench/reference-results/2026-12-07-i5-12600KF.md)) used more CPU and started more slowly than on 2026-12-08: ImmyGo's churn took 14.4 ms then and 9.5 ms now, and Slint's churn ran at 50.9 fps then and 60 now.
 
 ### Build time
 
-Build times depend on what each toolchain has cached, so the 2026-12-07 run reports them without a verdict. An earlier run of ImmyGo and GPUI alone, on 2026-12-05 ([report](../benchmarks/uibench/reference-results/2026-12-05-i5-12600KF.md)), shows the difference the caches make:
+Build times depend on what each toolchain has cached, so the 2026-12-08 run reports them without a verdict. An earlier run of ImmyGo and GPUI alone, on 2026-12-05 ([report](../benchmarks/uibench/reference-results/2026-12-05-i5-12600KF.md)), shows the difference the caches make:
 
 | | ImmyGo | GPUI |
 |---|---:|---:|

@@ -118,26 +118,50 @@ the CLI installed, point it at the binary instead:
 
 The guide is also on the web for agents that read URLs: https://immygo.app/llms.txt and https://immygo.app/llms-full.txt.
 
-## ImmyGo, GPUI, Slint, Tauri and Electron
+## How ImmyGo compares
 
-Other Go toolkits are being added to this table.
+We wrote the same four-scene app in ImmyGo and in eight other toolkits. The Go ones are [Gio](https://gioui.org) (what ImmyGo is built on, used directly), [Fyne](https://fyne.io), [go-gui](https://go-gui.com) and [Shirei](https://github.com/hasenj/go-shirei). The others are [GPUI](https://www.gpui.rs) (Rust, behind the Zed editor), [Slint](https://slint.dev) (Rust and the .slint language), [Tauri](https://tauri.app) (Rust with the system's web view) and [Electron](https://www.electronjs.org) (JavaScript with a bundled Chromium). Each app is written the way its toolkit's own docs and examples write one. Then we ran them all on one machine with the same script.
 
-We wrote the same four-scene app in ImmyGo and in four other frameworks: [GPUI](https://www.gpui.rs) (Rust, behind the Zed editor), [Slint](https://slint.dev) (Rust and the .slint language), [Tauri](https://tauri.app) (Rust with the system's web view) and [Electron](https://www.electronjs.org) (JavaScript with a bundled Chromium). Then we ran them all on one machine with the same script.
+Against the Go toolkits:
+
+| | ImmyGo | Gio | Fyne | go-gui | Shirei¹ |
+|---|---:|---:|---:|---:|---:|
+| Startup to first frame | 76 ms | 78 ms | 367 ms | 114 ms | **54 ms** |
+| Memory while animating (PSS) | 129 MB | 135 MB | 160 MB | 124 MB | **98 MB** |
+| CPU per frame: 8 live line charts | 3.8 ms | 8.4 ms | 56.8 ms, only 20 fps² | **1.7 ms** | 14.1 ms |
+| CPU per frame: scrolling 100,000 rows | **1.6 ms** | 1.9 ms | 14.5 ms | 2.4 ms | 3.7 ms |
+| CPU per frame: 120 of 1,200 cells changing | 9.5 ms | 14.1 ms | 12.8 ms | 11.3 ms | **5.7 ms** |
+| Idle: one label changing each second | **0.2% of a core** | **0.2%** | 1.0% | **0.2%** | 2.5% |
+| Size on disk | 13.7 MB | 9.9 MB | 23.3 MB | 24.4 MB | **9.5 MB** |
+
+Against Rust and web toolkits:
 
 | | ImmyGo | GPUI | Slint | Tauri | Electron |
 |---|---:|---:|---:|---:|---:|
-| Startup to first frame | **145 ms** | 230 ms | 524 ms | 1059 ms | 581 ms |
-| Memory while animating (PSS) | 129 MB | **90 MB** | 91 MB | 236 MB | 304 MB |
+| Startup to first frame | **76 ms** | 134 ms | 138 ms | 800 ms | 215 ms |
+| Memory while animating (PSS) | 129 MB | **78 MB** | 88 MB | 233 MB | 309 MB |
 | Processes | **1** | **1** | **1** | 3 | 7 |
-| CPU per frame: 8 live line charts | 5.2 ms | 3.8 ms | **3.0 ms** | 8.4 ms | 4.9 ms |
-| CPU per frame: scrolling 100,000 rows | 2.2 ms | **1.8 ms** | 1.9 ms | 8.0 ms | 3.7 ms |
-| 120 of 1,200 cells changing every frame | 59.6 fps, 14.4 ms CPU | **59.7 fps, 8.1 ms CPU** | 50.9 fps, 17.8 ms CPU | 40.3 fps, 27.1 ms CPU | 57.8 fps, 19.7 ms CPU |
-| Idle: one label changing each second | **0.2% of a core** | 0.6% | **0.2%** | 1.1% | 1.8% |
+| CPU per frame: 8 live line charts | 3.8 ms | 2.3 ms | **2.2 ms** | 5.4 ms | 3.1 ms |
+| CPU per frame: scrolling 100,000 rows | 1.6 ms | **1.1 ms** | 1.4 ms | 5.1 ms | 2.6 ms |
+| CPU per frame: 120 of 1,200 cells changing | 9.5 ms | **4.2 ms** | 9.6 ms | 15.3 ms | 11.6 ms |
+| Idle: one label changing each second | 0.2% of a core | 0.4% | **0.1%** | 0.7% | 1.6% |
 | Size on disk | 13.7 MB | 27.6 MB | 22.5 MB | **7.1 MB**, plus the system's WebKitGTK | 274 MB |
 
-ImmyGo starts first and, with Slint, uses the least CPU when idle. In the churn scene it keeps 59.6 fps, with GPUI at 59.7; Electron drops to 57.8, Slint to 50.9 and Tauri to 40.3. GPUI and Slint use less memory and less CPU per frame, and Electron draws the dashboard with less CPU than ImmyGo. Tauri is the smallest on disk because it uses the system's WebKitGTK; Electron is twenty times ImmyGo's size. GPUI's text is also crisper on standard-density displays, because it uses subpixel antialiasing.
+¹ Shirei draws in software on X11, which this run used; it uses the GPU only on Wayland. It has no vector drawing, so its charts are drawn on the CPU. It isn't tied to the display's refresh (62.5 fps), and it draws one extra frame after each change (2 frames a second in idle).
 
-Intel i5-12600KF, Linux, X11, 60 Hz, 2026-12-07, medians of three runs; multi-process apps are summed over all their processes, and memory is PSS, so shared pages count once. Every metric is in the [unedited report](benchmarks/uibench/reference-results/2026-12-07-i5-12600KF.md); reproduce it with [`benchmarks/uibench`](benchmarks/uibench/), and see [docs/performance.md](docs/performance.md) for conditions and caveats. Recordings of all five apps are on [immygo.app](https://immygo.app/#cmp-h).
+² Fyne has no polyline, so each chart is 599 line objects, and all 4,792 are refreshed every frame.
+
+Every app held 60 fps in every animated scene except Fyne's dashboard.
+
+- **Against Gio:** ImmyGo uses less CPU than the same app written directly in Gio in all three animated scenes, and about the same memory. Its line drawing and shape caches save more than its layer costs.
+- **Against go-gui:** go-gui draws the dashboard with the least CPU of all nine; ImmyGo uses less in the grid and churn scenes.
+- **Against Shirei:** Shirei starts fastest, is the smallest, and uses the least memory while the charts animate, though its memory grows past ImmyGo's in the churn and idle scenes.
+- **Against GPUI and Slint:** they use less memory, and less CPU per animated frame, except that Slint matches ImmyGo when cells churn; ImmyGo starts faster.
+- **Against Tauri and Electron:** ImmyGo uses about half the memory and less CPU in every scene but one, where Electron draws the charts with less.
+
+GPUI's text is also crisper on standard-density displays, because it uses subpixel antialiasing.
+
+Intel i5-12600KF, Radeon RX 6600, Linux, X11, 60 Hz, 2026-12-08, medians of three runs. Multi-process apps are summed over all their processes. Memory is PSS, so shared pages count once. Every metric is in the [unedited report](benchmarks/uibench/reference-results/2026-12-08-i5-12600KF.md); reproduce it with [`benchmarks/uibench`](benchmarks/uibench/), and see [docs/performance.md](docs/performance.md) for conditions and caveats, and the uibench README for how each app differs. Recordings of ImmyGo, GPUI, Slint, Tauri and Electron are on [immygo.app](https://immygo.app/#cmp-h).
 
 <p align="center">
   <img src="assets/uibench-side-by-side.gif" alt="The benchmark app in ImmyGo (left) and GPUI (right), running the same scripted scenes: a dashboard of eight live traces, a scrolling data grid, 1,200 cells changing every frame, and an idle screen" width="800">

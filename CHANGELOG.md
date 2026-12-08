@@ -20,10 +20,13 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   the same as `skills/immygo`. The plugin at the repository root, with
   the MCP server, is unchanged.
 - `benchmarks/uibench` runs the benchmark app in raw Gio (the version
-  ImmyGo builds on) and in Fyne too, so ImmyGo can be measured against the
-  Go toolkits as well as against GPUI, Slint, Tauri and Electron.
-  `run.sh`, `compare.py` and `record.sh` include both; the README says how
-  each app is written and where they differ.
+  ImmyGo builds on), Fyne, go-gui and Shirei too, so ImmyGo can be measured
+  against the Go toolkits as well as against GPUI, Slint, Tauri and
+  Electron. `run.sh`, `compare.py` and `record.sh` include all four; the
+  README says how each app is written and where they differ.
+- The README and `docs/performance.md` compare ImmyGo with all eight
+  toolkits, from a run of all nine on 2026-12-08
+  (`benchmarks/uibench/reference-results/2026-12-08-i5-12600KF.md`).
 
 ## v0.2.0 (2026-12-07)
 
