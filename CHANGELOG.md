@@ -24,6 +24,9 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
   against the Go toolkits as well as against GPUI, Slint, Tauri and
   Electron. `run.sh`, `compare.py` and `record.sh` include all four; the
   README says how each app is written and where they differ.
+- The README and `docs/performance.md` compare ImmyGo with all eight
+  toolkits, from a run of all nine on 2026-12-08
+  (`benchmarks/uibench/reference-results/2026-12-08-i5-12600KF.md`).
 
 ## v0.2.0 (2026-12-07)
 
