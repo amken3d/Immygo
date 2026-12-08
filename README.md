@@ -147,7 +147,7 @@ Against Rust and web toolkits:
 | Idle: one label changing each second | 0.2% of a core | 0.4% | **0.1%** | 0.7% | 1.6% |
 | Size on disk | 13.7 MB | 27.6 MB | 22.5 MB | **7.1 MB**, plus the system's WebKitGTK | 274 MB |
 
-¹ Shirei draws in software on X11, which this run used; it uses the GPU only on Wayland. It has no vector drawing, so its charts are drawn on the CPU. It isn't tied to the display's refresh (62.5 fps), and it draws one extra frame after each change (2 frames a second in idle).
+¹ Shirei draws in software on X11, which this run used, and with OpenGL ES on Wayland. Run on Wayland on the same machine, its GPU path used more CPU than this in the grid and churn scenes, and twice the memory ([Wayland figures](docs/performance.md#on-wayland)). It has no vector drawing, so its charts are drawn on the CPU. On X11 it isn't tied to the display's refresh (62.5 fps), and it draws one extra frame after each change (2 frames a second in idle).
 
 ² Fyne has no polyline, so each chart is 599 line objects, and all 4,792 are refreshed every frame.
 
