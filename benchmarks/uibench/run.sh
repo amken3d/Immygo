@@ -5,16 +5,16 @@
 # Close other GPU-heavy apps first and stay on AC power.
 #
 #   RUNS=3 BENCH_SECS=12 BENCH_WARMUP=2 ./run.sh
-#   FRAMEWORKS="immygo slint" ./run.sh   # a subset
+#   FRAMEWORKS="immygo gio" ./run.sh     # a subset
 #   ./run.sh --skip-build                # reuse bin/
 #
-# Needs Go; Rust (rustup installs the pinned toolchain) for gpui, tauri and
+# Needs Go (and, for fyne, the OpenGL and X11 headers); Rust (rustup installs the pinned toolchain) for gpui, tauri and
 # slint; Node.js for electron; WebKitGTK 4.1 and GTK 3 for tauri.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 RUNS="${RUNS:-3}"
-FRAMEWORKS="${FRAMEWORKS:-immygo gpui electron tauri slint}"
+FRAMEWORKS="${FRAMEWORKS:-immygo gio fyne gpui electron tauri slint}"
 export BENCH_SECS="${BENCH_SECS:-12}"
 export BENCH_WARMUP="${BENCH_WARMUP:-2}"
 mkdir -p bin results
@@ -25,10 +25,13 @@ num() { LC_ALL=C printf '%.2f' "$(echo "$1" | bc -l)"; }
 
 # build_<fw> builds one app into bin/uibench-<fw> and prints the size, in
 # bytes, of what would ship: the binary, or Electron's whole app directory.
-build_immygo() {
-  (cd immygo-app && go build -trimpath -ldflags="-s -w" -o ../bin/uibench-immygo .) >&2
-  stat -c %s bin/uibench-immygo
+build_go() { # framework: builds <framework>-app
+  (cd "$1-app" && go build -trimpath -ldflags="-s -w" -o "../bin/uibench-$1" .) >&2
+  stat -c %s "bin/uibench-$1"
 }
+build_immygo() { build_go immygo; }
+build_gio() { build_go gio; }
+build_fyne() { build_go fyne; }
 build_cargo() { # dir binary
   (cd "$1" && cargo build --release && cp "target/release/$2" "../bin/$2" && strip "../bin/$2") >&2
   stat -c %s "bin/$2"

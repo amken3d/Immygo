@@ -1,4 +1,4 @@
-# uibench: ImmyGo vs GPUI, Slint, Tauri and Electron
+# uibench: ImmyGo vs Gio, Fyne, GPUI, Slint, Tauri and Electron
 
 The same four-scene app written for each framework, with the same built-in
 telemetry, so the frameworks can be compared on your own hardware.
@@ -6,6 +6,8 @@ telemetry, so the frameworks can be compared on your own hardware.
 | | Source | Built against |
 |---|---|---|
 | ImmyGo | `immygo-app/` | this checkout of ImmyGo (Gio v0.10.3) |
+| Gio | `gio-app/` | Gio v0.10.3, the version ImmyGo builds on |
+| Fyne | `fyne-app/` | Fyne v2.8.4 (GLFW, OpenGL) |
 | GPUI | `gpui-app/` | `zed-industries/zed@bbe8099` (main on 2026-12-04) |
 | Slint | `slint-app/` | Slint 1.19 (winit, FemtoVG renderer) |
 | Tauri | `tauri-app/` + `web-app/` | Tauri 2 on the system's WebKitGTK 4.1 |
@@ -17,13 +19,14 @@ allows.
 
 ## Run
 
-    ./run.sh                 # build all five, 3 runs each taking turns, prints results/report.md
+    ./run.sh                 # build all seven, 3 runs each taking turns, prints results/report.md
     RUNS=5 BENCH_SECS=20 ./run.sh
     FRAMEWORKS="immygo slint" ./run.sh    # a subset
     ./run.sh --skip-build    # reuse bin/
     BENCH_MANUAL=1 ./bin/uibench-immygo   # click the tabs yourself, no telemetry
 
-Needs Go 1.26+, rustup (Zed pins Rust 1.100.0; the Rust apps'
+Needs Go 1.26+ (the Fyne app also needs the OpenGL and X11 headers:
+`libgl1-mesa-dev xorg-dev`), rustup (Zed pins Rust 1.100.0; the Rust apps'
 `rust-toolchain.toml` makes rustup fetch it), Node.js 22+ for Electron,
 WebKitGTK 4.1 and GTK 3 for Tauri (`libwebkit2gtk-4.1-dev
 libsoup-3.0-dev`), Python 3, `bc`, and the usual Linux GUI
@@ -34,7 +37,7 @@ libzstd-dev cmake clang`). The first GPUI build clones the Zed repository and
 compiles several hundred crates.
 
 Runs from our own machine are kept in `reference-results/`; the newest has
-all five frameworks. Compare figures only within one report: the same
+all the frameworks measured at the time. Compare figures only within one report: the same
 machine gives different absolute numbers on different days.
 
 ## Scenes
@@ -56,12 +59,14 @@ Work is stepped once per frame from fixed seeds, so every app does the same thin
 Every app measures the same way and writes the same JSON (`results/<fw>-<n>.json`).
 
 - **Frame interval**: time between successive frames, taken where each
-  framework starts one: ImmyGo's `build()`, GPUI's root `render()`, Slint's
+  framework starts one: ImmyGo's `build()`, the Gio app's `app.FrameEvent`,
+  the tick of the Fyne app's `fyne.Animation` (Fyne ticks animations just
+  before it paints), GPUI's root `render()`, Slint's
   rendering notifier before it renders, and `requestAnimationFrame` in the
   web front end. Mean, p50, p95, p99, max, and a count of frames slower
   than 1.5x the median.
 - **CPU per frame / CPU load**: CPU time (user + system, all threads) divided
-  by frames and by wall time. ImmyGo, GPUI and Slint are one process and read
+  by frames and by wall time. ImmyGo, Gio, Fyne, GPUI and Slint are one process and read
   `getrusage`. Tauri and Electron are several processes (the app, and
   WebKitGTK's web process or Chromium's GPU and renderer processes), so their
   hosts add up the CPU time of the app's whole process tree from `/proc`.
@@ -76,7 +81,8 @@ Every app measures the same way and writes the same JSON (`results/<fw>-<n>.json
 - **Size on disk** (the stripped binary; Electron's whole packaged app
   directory) and **build time** from `run.sh`. Tauri's size leaves out
   WebKitGTK, which it loads from the system.
-- ImmyGo only: GC count, total GC pause, heap and total allocation.
+- The Go apps only (ImmyGo, Gio, Fyne): GC count, total GC pause, heap and
+  total allocation.
 
 ## Profiling the ImmyGo app
 
@@ -105,8 +111,8 @@ comparison; profiling adds CPU.
 
 ## Where the apps are not identical
 
-- **Redraw policy.** Both frameworks now redraw only when asked. In the three
-  animated scenes the ImmyGo app calls `ui.Invalidate()` on every build and the
+- **Redraw policy.** The ImmyGo and GPUI apps redraw only when asked (for
+  Gio and Fyne, see below). In the three animated scenes the ImmyGo app calls `ui.Invalidate()` on every build and the
   GPUI app calls `request_animation_frame()`. In the idle scene both use a
   100 ms timer that asks for one frame when the displayed second changes
   (`ui.Invalidate()` / `cx.notify()`). `BENCH_CONTINUOUS=1` makes the ImmyGo
@@ -128,9 +134,31 @@ comparison; profiling adds CPU.
   rewritten) and rewrites only the 120 churn cells that change. A web
   framework would add work on top of this; the numbers show what the
   browser engine costs, not what a typical web app costs.
+- **Gio.** The app is written against Gio directly, as Gio's examples write
+  one: an event loop, `layout.Flex`, `layout.List` and material widgets,
+  rebuilt every frame with nothing cached. It asks for the next frame with
+  `op.InvalidateCmd` in the animated scenes and calls `Window.Invalidate`
+  from the 100 ms timer in idle. Charts are stroked with Gio's general
+  stroker, `clip.Stroke`, which is what ImmyGo's `BENCH_GIO_STROKE=1` also
+  uses; ImmyGo's default, `ui.Polyline`, is ImmyGo's own and has no Gio
+  equivalent. So ImmyGo with `BENCH_GIO_STROKE=1` against Gio isolates
+  what ImmyGo's layer costs. The grid is a `layout.List` scrolled by
+  setting its `Position`; the churn cells are drawn at fixed positions.
+- **Fyne.** The app follows Fyne's documentation: containers and layouts,
+  canvas objects changed and then refreshed, `container.AppTabs`,
+  `widget.Table` with a header row for the grid, scrolled two rows per frame
+  with `ScrollToOffset`. Work done every frame runs in a `fyne.Animation`
+  that repeats forever; it is stopped in the idle scene, where the 100 ms
+  timer changes the clock label through `fyne.Do` and that change is the
+  frame counted. Fyne has no polyline or chart widget, so each chart is a
+  custom widget of 599 `canvas.Line` segments, moved and refreshed every
+  frame. Churn changes and refreshes only the 120 cells changed each frame.
+  Fyne's loop runs on a 60 Hz ticker, so it does not draw faster than
+  60 fps even without vsync. The app holds Fyne's theme to its light
+  variant, as the Slint app does.
 - **Look.** ImmyGo uses its Fluent light theme and widgets (TabBar, Card,
   DataGrid). The others draw plain styled boxes in the same colours and
-  sizes. Fonts and exact pixel sizes differ slightly.
+  sizes; Fyne's table rows are taller, from its label padding. Fonts and exact pixel sizes differ slightly.
 - `record.sh` records each app on its own (`FRAMEWORKS` picks which), as
   an MP4 with a poster, plus the ImmyGo and GPUI side-by-side for the
   README. The website shows these recordings.
