@@ -59,6 +59,8 @@ type bench struct {
 	tick       uint64
 	idleSecond int
 	selected   string // the tab chosen by hand in BENCH_MANUAL mode
+	frameSeen  uint64 // the go-gui frame the view last ran in
+	phase      int    // the scene shown in that frame
 
 	chart [charts][samples]float32
 	head  int
@@ -190,10 +192,7 @@ func gridRow(bg gui.Color, cell func(c int) string, s gui.TextStyle) gui.View {
 		Spacing: gui.SpacingPx(0), Content: cells})
 }
 
-func (b *bench) grid(w *gui.Window) gui.View {
-	// Scroll two rows per frame with ScrollToIndex, which puts the row at
-	// the top; go-gui's virtual_list example scrolls the same way.
-	w.ScrollToIndex("grid", b.scrollRow)
+func (b *bench) grid() gui.View {
 	body := style(13, ink)
 	head := body.Bold()
 	return gui.Column(gui.ContainerCfg{
@@ -276,41 +275,57 @@ func (b *bench) timer(w *gui.Window) {
 	}
 }
 
-// view runs at the start of every full frame: go-gui calls it again for
-// each rebuild, so this is where the frame is timed.
+// view builds the tree. go-gui runs it at the start of a frame, and can
+// run it a second time in the same frame (FrameFn's second pass), so the
+// frame is timed and the scene stepped only on the first call of each
+// frame, keyed on w.FrameCount.
 func (b *bench) view(w *gui.Window) gui.View {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	now := time.Now()
-	var phase int
-	if b.manual {
-		for i, p := range phases {
-			if p == b.selected {
-				phase = i
+	if fc := w.FrameCount(); fc != b.frameSeen {
+		b.frameSeen = fc
+		if b.manual {
+			for i, p := range phases {
+				if p == b.selected {
+					b.phase = i
+				}
 			}
+		} else {
+			b.tel.frame(now)
+			if b.tel.finished {
+				b.tel.write()
+				os.Exit(0)
+			}
+			b.phase = b.tel.phase
 		}
-	} else {
-		b.tel.frame(now)
-		if b.tel.finished {
-			b.tel.write()
-			os.Exit(0)
+		if b.phase != idlePhase {
+			b.step(b.phase)
+			// go-gui's loop sleeps until something asks for a frame; an
+			// animated scene asks for the next one. Calling
+			// InvalidateLayout here, during the view, would make this
+			// same frame run the view a second time; a queued command
+			// runs at the start of the next frame instead. The grid
+			// scrolls there too, two rows per frame, with ScrollToIndex
+			// (it puts the row at the top, and invalidates the layout
+			// itself), as go-gui's virtual_list example scrolls.
+			phase, row := b.phase, b.scrollRow
+			w.QueueCommand(func(w *gui.Window) {
+				if phase == 1 {
+					w.ScrollToIndex("grid", row)
+				}
+				w.InvalidateLayout()
+			})
 		}
-		phase = b.tel.phase
 	}
-	if phase != idlePhase {
-		b.step(phase)
-		// go-gui's loop sleeps until something asks for a frame; an
-		// animated scene asks for the next one, as go-gui's benchmark
-		// example does.
-		w.InvalidateLayout()
-	}
+	phase := b.phase
 
 	var body gui.View
 	switch phase {
 	case 0:
 		body = b.dashboard()
 	case 1:
-		body = b.grid(w)
+		body = b.grid()
 	case 2:
 		body = b.churn()
 	default:
@@ -339,6 +354,13 @@ func (b *bench) view(w *gui.Window) gui.View {
 }
 
 func main() {
+	// On X11, go-gui asks EGL for its default display and, if that fails,
+	// falls back to its CPU renderer without trying the X11 platform
+	// display. On some Mesa setups (ours: Radeon RX 6600, Mesa 25.3) only
+	// the X11 platform reaches the GPU, so ask Mesa for it.
+	if os.Getenv("WAYLAND_DISPLAY") == "" && os.Getenv("EGL_PLATFORM") == "" {
+		os.Setenv("EGL_PLATFORM", "x11")
+	}
 	b := newBench()
 	gui.SetTheme(gui.ThemeLight)
 	w := gui.NewWindow(gui.WindowCfg{

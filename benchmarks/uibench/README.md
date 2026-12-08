@@ -156,7 +156,8 @@ comparison; profiling adds CPU.
   timer changes the clock label through `fyne.Do` and that change is the
   frame counted. Fyne has no polyline or chart widget, so each chart is a
   custom widget of 599 `canvas.Line` segments, moved and refreshed every
-  frame. Churn changes and refreshes only the 120 cells changed each frame.
+  frame (refreshing each chart once instead left some charts stale).
+  Churn changes and refreshes only the 120 cells changed each frame.
   Fyne's loop runs on a 60 Hz ticker, so it does not draw faster than
   60 fps even without vsync. The app holds Fyne's theme to its light
   variant, as the Slint app does.
@@ -165,11 +166,20 @@ comparison; profiling adds CPU.
   `Column` containers, `TabControl` with content only for the selected tab,
   and `VirtualList` for the grid, scrolled with `Window.ScrollToIndex`.
   Each chart is a `DrawCanvas` whose `Version` changes every frame, drawn
-  with one `dc.Polyline`, as in go-gui's draw_canvas example. An animated
-  scene asks for the next frame with `InvalidateLayout`, as go-gui's own
-  benchmark example does; the idle timer calls the same from its goroutine.
-  go-gui draws with OpenGL; if it finds only a software rasterizer it
-  switches to its own CPU renderer and says so on stderr.
+  with one `dc.Polyline`, as in go-gui's draw_canvas example. go-gui's
+  `FrameFn` runs the view a second time in the same frame when a refresh
+  is pending, so calling `InvalidateLayout` (or `ScrollToIndex`, which
+  calls it) from the view, as go-gui's own benchmark example does, builds
+  every frame twice. The app instead queues a command with `QueueCommand`
+  that scrolls the grid and calls `InvalidateLayout` at the start of the
+  next frame, and it times and steps a frame once per `Window.FrameCount`;
+  we counted one view call per frame. The idle timer calls
+  `InvalidateLayout` from its goroutine. go-gui draws with OpenGL; if
+  OpenGL fails it switches to its own CPU renderer and says so on stderr.
+  On X11 it asks EGL for the default display and does not try the X11
+  platform display if that fails, which happened on our machine (Radeon
+  RX 6600, Mesa 25.3), so the app sets `EGL_PLATFORM=x11` when it is not
+  on Wayland.
 - **Shirei.** The app follows Shirei's tutorial and demos: an
   immediate-mode frame function of `Container`s and `Attrs`, `TabStrip`
   and `TabItem`, and `VirtualListViewExt` for the grid, scrolled by posting
