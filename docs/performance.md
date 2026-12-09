@@ -59,7 +59,7 @@ Every app held 60 fps in every animated scene, except Fyne in the dashboard (19.
 - Tauri and Electron run several processes, and their CPU and memory are summed over all of them. Memory is PSS (proportional set size), which shares each shared page out among the processes that map it, so it adds up fairly; summed RSS would count shared libraries once per process.
 - The web front end draws charts on a `<canvas>`, virtualizes the grid itself and rewrites only the cells that change. A web framework would add work on top.
 - How the toolkits differ in this run:
-  - **Shirei** renders in software on X11 and uses OpenGL ES only on Wayland. It has no vector drawing, so the app strokes its charts into images on the CPU. After any frame whose output changed it draws one more, which is why its idle scene shows two frames a second.
+  - **Shirei** renders in software on X11 and with OpenGL ES on Wayland; the Wayland figures are [below](#on-wayland). It has no vector drawing, so the app strokes its charts into images on the CPU. After any frame whose output changed it draws one more, which is why its idle scene shows two frames a second.
   - **go-gui** fell back to its CPU renderer on this machine until the app set `EGL_PLATFORM=x11`. It also builds a frame's view twice when the view asks for the next frame, so the app asks from a queued command instead.
   - **Fyne** has no polyline. Each chart is 599 `canvas.Line` objects, all refreshed every frame, which is what holds its dashboard to 20 fps.
 - The benchmark is in [`benchmarks/uibench`](../benchmarks/uibench/): all nine apps and the runner script. Run `./run.sh` there to reproduce the figures on your own hardware.
@@ -75,6 +75,23 @@ Every app held 60 fps in every animated scene, except Fyne in the dashboard (19.
 - **Against Tauri and Electron:** ImmyGo started fastest and used about half their memory. It used less CPU in every scene except the dashboard, where Electron used less.
 - **What it means in practice:** on this machine every toolkit but Fyne kept 60 fps in every scene. The per-frame gap matters most for screens that redraw hundreds of shapes every frame; for ordinary apps, which redraw on input, the idle and startup figures matter more.
 - **Compare figures only within one run.** The same apps measured on 2026-12-07 ([report](../benchmarks/uibench/reference-results/2026-12-07-i5-12600KF.md)) used more CPU and started more slowly than on 2026-12-08: ImmyGo's churn took 14.4 ms then and 9.5 ms now, and Slint's churn ran at 50.9 fps then and 60 now.
+
+### On Wayland
+
+The tables above are from an X11 session. The five Go toolkits were also run three times each from a Wayland session (GNOME 46) on the same machine and the same day. ImmyGo, Gio, go-gui and Shirei connected to Wayland directly; Fyne's default build supports only X11, so it ran through XWayland. All five drew on the GPU, checked while they ran. CPU per frame, X11 → Wayland:
+
+| Scene | ImmyGo | Gio | Fyne (XWayland) | go-gui | Shirei |
+|---|---:|---:|---:|---:|---:|
+| dashboard | 3.78 → 3.40 ms | 8.37 → 7.94 ms | 56.8 → 53.1 ms | 1.75 → 1.32 ms | 14.1 → 12.2 ms |
+| grid | 1.63 → 1.36 ms | 1.91 → 1.54 ms | 14.5 → 12.9 ms | 2.36 → 1.84 ms | 3.70 → 7.44 ms |
+| churn | 9.53 → 7.90 ms | 14.1 → 12.3 ms | 12.8 → 11.0 ms | 11.3 → 10.2 ms | 5.69 → 14.3 ms |
+| idle: CPU load (one core) | 0.2% → 0.3% | 0.2% → 0.3% | 1.0% → 2.1% | 0.2% → 0.4% | 2.5% → 2.3% |
+| Startup to first frame | 76 → 84 ms | 78 → 83 ms | 367 → 347 ms | 114 → 179 ms | 54 → 77 ms |
+| Memory while animating (PSS) | 129 → 134 MB | 135 → 140 MB | 160 → 157 MB | 124 → 153 MB | 98 → 202 MB |
+
+- ImmyGo, Gio, Fyne and go-gui used 5% to 24% less CPU per animated frame on Wayland, and kept the same order: go-gui drew the dashboard with the least CPU, and ImmyGo used the least in the grid and churn scenes.
+- Shirei draws in software on X11 and with OpenGL ES on Wayland. On Wayland it kept to the display's 60 Hz and drew the charts with a little less CPU, but the grid took twice the CPU, churn 2.5 times, and its memory doubled; over the run it allocated 5.6 GB, against 1.05 GB on X11. The three runs agreed within 1%. The app is the same on both, so this is how Shirei v0.10.0's Wayland renderer behaved on this machine, not a measure of its X11 path.
+- The [unedited Wayland report](../benchmarks/uibench/reference-results/2026-12-08-i5-12600KF-wayland.md) has every metric.
 
 ### Build time
 

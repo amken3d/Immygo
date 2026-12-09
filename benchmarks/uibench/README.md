@@ -195,8 +195,10 @@ comparison; profiling adds CPU.
   - On X11 Shirei always renders in software; on Wayland it uses OpenGL ES
     (`SHIREI_GPU=0` turns that off). Wayland is used whenever
     `WAYLAND_DISPLAY` is set.
-  - Its X11 and Wayland loops look for frame requests every 16 ms, so it
-    draws at most about 62 frames per second.
+  - Its loops look for frame requests every 16 ms, so on X11 it draws at
+    most about 62 frames per second; on Wayland it kept to the display's
+    60 Hz in our run. On Wayland it used more CPU and memory than on X11
+    in the grid and churn scenes (see docs/performance.md, "On Wayland").
   - After any frame whose output changed it draws one more, so the idle
     scene shows two frames a second, not one.
 - **Look.** ImmyGo uses its Fluent light theme and widgets (TabBar, Card,

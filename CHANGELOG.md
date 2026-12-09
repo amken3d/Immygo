@@ -27,6 +27,11 @@ All notable changes to ImmyGo are listed here. Versions follow the git tags.
 - The README and `docs/performance.md` compare ImmyGo with all eight
   toolkits, from a run of all nine on 2026-12-08
   (`benchmarks/uibench/reference-results/2026-12-08-i5-12600KF.md`).
+- `docs/performance.md` also gives the five Go toolkits' figures from a
+  Wayland session
+  (`benchmarks/uibench/reference-results/2026-12-08-i5-12600KF-wayland.md`),
+  and the README's Shirei footnote says its GPU path on Wayland used more
+  CPU in the grid and churn scenes than its software path on X11.
 
 ## v0.2.0 (2026-12-07)
 
